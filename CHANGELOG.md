@@ -1,22 +1,25 @@
 # Changelog
 
 The one changelog for the Open3DPuppet plugin. Each release gets a `## [x.y.z] - date` section.
-Until then changes collect under `## Unreleased`.
+Changes for the first release collect in the 1.0.0 section, whose date is set when it is released;
+after that, changes collect under `## Unreleased` until the next one.
 
-## Unreleased
+## [1.0.0] - unreleased
 
-### Planned
+The first public release, for Unreal Engine on Win64. In short:
 
-- **Fingers, face and the first characters** (ADR 0006): curves in the pipeline, Digits, face and
-  eye modules, and the Wolf and Eagle of *Mamaawi Together Through the Fire* as the first puppets
-  (design overview §10, roadmap WP-11 to WP-13, WP-M1, WP-M2).
-- **Physics-driven modules** (ADR 0007): solver dynamics in the core plugin and an optional
-  hand-off to the engine's Rigid Body With Control node (design overview §11, roadmap WP-14,
-  WP-15).
-- **Animation sources and hand-offs** (ADR 0008): AnimSequences of human motion as a cast source,
-  creature clips through the input pose, per-slot control blends with timed transitions, and root
-  anchoring that converges on the performer's position, for entrances such as the Wolf's run-in and the Eagle's fly-in (design overview §12,
-  roadmap WP-3, WP-16, WP-17).
+- **Puppets from modules.** A puppet asset lists modules for the parts of a creature: Root, Chain,
+  Two-Bone Limb, Digitigrade Leg, Digits, Wing, Fan, Dynamic Chain, Prop Chain, Curve to Bone,
+  Curve Remap, Eyes, Control Rig and Physics Region. Each has its own retargeting controls.
+- **Any Live Link source.** The Puppet Solve animation graph node reads bodies, fingers, faces and
+  tracked props from Live Link, or a recorded take from an AnimSequence, with naming schemes for
+  common capture systems.
+- **Several performers on one puppet**, each cast into a slot.
+- **Hand-offs** between an animation and a performer, timed and eased.
+- **Editor tools:** Propose Modules, bone pickers, saved calibrations, and the Puppet Session panel
+  for calibrating, handing off and tuning live.
+
+The rest of this section is the full record, by work package.
 
 ### Changed
 
@@ -42,6 +45,16 @@ Until then changes collect under `## Unreleased`.
   enabled failed (RulesError), and CI built the editor target only, with Fab disabled
   (`-DisableFabPlugin`, #41). Epic rolled Fab back to 0.0.21, which builds; the switch is
   removed and CI builds the Development and Shipping game targets again.
+- **Graph node and editor UI in separate modules** (WP-9b, ADR 0014): the Puppet Solve graph node
+  moved to a new `UncookedOnly` module, `Open3DPuppetUncookedOnly`, and `Open3DPuppetEditor` (the
+  asset types and the Puppet Session panel) is now an `Editor` module, so editor UI no longer loads
+  when the uncooked editor runs as a game. Animation Blueprints saved before this keep working
+  through a class redirect in `Config/DefaultOpen3DPuppet.ini`; C++ that depended on
+  `Open3DPuppetEditor` needs no change. `check-runtime-editor-deps.py` enforces the split, and
+  `fab-package.py` fails on a config file that `FilterPlugin.ini` does not list, which BuildPlugin
+  would leave out. 2 new tests (210).
+- **Release descriptor** (WP-9b): version 1.0.0, Beta instead of Experimental, the company's site,
+  and the documentation link to the user guide.
 
 ### Fixed
 

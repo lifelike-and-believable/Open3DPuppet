@@ -28,7 +28,7 @@ Working on the plugin:
 
 | Path | Contents |
 |---|---|
-| `ProjectSandbox/Plugins/Open3DPuppet/` | The plugin: `Open3DPuppet` (runtime), `Open3DPuppetControlRig` (runtime, the Control Rig adapter), `Open3DPuppetPhysics` (runtime, the engine physics hand-off), `Open3DPuppetEditor`, `Open3DPuppetTests`. |
+| `ProjectSandbox/Plugins/Open3DPuppet/` | The plugin: `Open3DPuppet` (runtime), `Open3DPuppetControlRig` (runtime, the Control Rig adapter), `Open3DPuppetPhysics` (runtime, the engine physics hand-off), `Open3DPuppetUncookedOnly` (the Puppet Solve graph node), `Open3DPuppetEditor` (editor UI), `Open3DPuppetTests`. |
 | `ProjectSandbox/` | Host project for development and tests. |
 | `docs/` | The user guide (`docs/user/`), design, ADRs, roadmap and developer guides. |
 | `Build/` | CI check scripts. |

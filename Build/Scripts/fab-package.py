@@ -73,9 +73,10 @@ REQUIRED_FILES = [
     "LICENSE",
 ]
 # Top-level folders BuildPlugin packages without a FilterPlugin.ini entry. Anything
-# else at the top level must match a Config/FilterPlugin.ini rule, or BuildPlugin
-# leaves it out of the package it compiles (FAB-003).
-STANDARD_TOP_DIRS = {"Binaries", "Config", "Content", "Resources", "Shaders", "Source"}
+# else must match a Config/FilterPlugin.ini rule, or BuildPlugin leaves it out of the
+# package it compiles (FAB-003). Config is not one of them: BuildPlugin has no default
+# rule for it (UE 5.8.4, BuildPluginCommand.Automation.cs, FilterPluginFiles).
+STANDARD_TOP_DIRS = {"Binaries", "Content", "Resources", "Shaders", "Source"}
 FILTER_PLUGIN_INI = "Config/FilterPlugin.ini"
 # Fab's limit on a path inside the plugin folder (FAB-003).
 MAX_PATH_LENGTH = 170
@@ -379,10 +380,10 @@ def filter_plugin_rules(text):
 
 
 def check_top_level(rels, uplugin_rel, filter_text):
-    """Top-level entries outside the standard folders must be listed in FilterPlugin.ini (FAB-003)."""
+    """Files outside the standard folders must be listed in FilterPlugin.ini (FAB-003), which itself need not be."""
     rules = filter_plugin_rules(filter_text) if filter_text is not None else []
     unlisted = sorted(r for r in rels
-                      if r != uplugin_rel and r.split("/")[0] not in STANDARD_TOP_DIRS
+                      if r not in (uplugin_rel, FILTER_PLUGIN_INI) and r.split("/")[0] not in STANDARD_TOP_DIRS
                       and not any(p.match(r) for p in rules))
     if unlisted:
         return [f"files outside {', '.join(sorted(STANDARD_TOP_DIRS))} that {FILTER_PLUGIN_INI} does not list, "
@@ -516,6 +517,10 @@ def self_test():
     ]}
     expect("platforms", check_platforms(desc, "X.uplugin"), 2)
     expect("top level, LICENSE listed", check_top_level(clean + ["Docs/Guide.pdf"], "Open3DPuppet.uplugin", "[FilterPlugin]\n/LICENSE\n"), 1)
+
+    config = ["Config/FilterPlugin.ini", "Config/DefaultOpen3DPuppet.ini"]
+    expect("a config file not listed", check_top_level(config, "Open3DPuppet.uplugin", "[FilterPlugin]\n/LICENSE\n"), 1)
+    expect("a config file listed", check_top_level(config, "Open3DPuppet.uplugin", "[FilterPlugin]\n/Config/DefaultOpen3DPuppet.ini\n"), 0)
 
     text = '{\n\t"Modules": [\n\t\t{ "Name": "A" },\n\t\t{ "Name": "Tests" }\n\t],\n\t"X": 1\n}\n'
     edited = remove_modules_from_uplugin(text, {"Tests"})

@@ -80,8 +80,7 @@ Things worth knowing:
   round.
 - To guard against an accidental press in a show, add a **Hold** trigger to the Input Action.
 - It listens to the first local player, from the moment play starts: in Play In Editor and in a
-  running game. In the editor without Play, use the buttons in **Window > Tools > Puppet
-  Session**.
+  running game. In the editor without Play, use the buttons in **Tools > Puppet Session**.
 - Several puppets can share one action and one mapping context.
 
 ## If nothing happens

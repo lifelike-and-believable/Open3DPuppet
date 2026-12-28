@@ -107,7 +107,7 @@ gestures stay in WP-17.
 2. ~~What should Re-centre do while the performer has the puppet: stay where it is, as the docs said,
    or move to the animation's position and converge from there, as the Root module (WP-16) does?~~
    Move to the animation's position (maintainer, 2026-12-28). It brings the puppet back to its mark;
-   staying put would do nothing once the puppet has converged. The code is unchanged and the docs
-   now say so.
+   staying put would do nothing once the puppet has converged. The code is unchanged;
+   #50 corrects the texts that said otherwise.
 3. needs-verification at the desk: keying the cue on a Level Sequence in the editor and in a
    running show, and a real key press reaching the input component.

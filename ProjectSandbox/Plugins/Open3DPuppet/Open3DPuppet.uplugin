@@ -3,7 +3,7 @@
 	"Version": 1,
 	"VersionName": "1.0.0",
 	"FriendlyName": "Open3DPuppet",
-	"Description": "Modular, mocap-driven virtual puppetry. Attach puppet modules (biped core, limbs, tails, wings and more) to a skeletal mesh and drive it from live or recorded Live Link motion, with retargeting controls in every module and support for several performers on one puppet. Unreal Engine 5.8 and later, Win64 only.",
+	"Description": "Modular, mocap-driven virtual puppetry. Attach puppet modules (biped core, limbs, tails, wings and more) to a skeletal mesh and drive it from live or recorded Live Link motion, with retargeting controls in every module and support for several performers on one puppet. Unreal Engine 5.8 and 5.9, Win64 only.",
 	"Category": "Animation",
 	"CreatedBy": "Lifelike & Believable",
 	"CreatedByURL": "https://www.lifelikeandbelievable.com/",

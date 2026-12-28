@@ -1,6 +1,6 @@
 # Open3DPuppet
 
-Modular, mocap-driven virtual puppetry for Unreal Engine 5.8 and later (Win64).
+Modular, mocap-driven virtual puppetry for Unreal Engine 5.8 and 5.9 (Win64).
 
 Take a skeletal mesh, attach a set of puppet modules to it (biped core, limbs, digitigrade legs,
 tails, wings, props), and start puppeteering it from live motion capture or recorded motion. Every

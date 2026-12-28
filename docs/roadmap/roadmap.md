@@ -28,6 +28,7 @@ Work packages (WPs) in the order they are planned. One WP per pull request, bran
 | WP-9b | Fab readiness for 1.0: the graph node and the editor UI in separate modules (ADR 0014), the release descriptor, the 1.0 changelog section | WP-9 | In review |
 | WP-10 | Control Rig adapter module (ADR 0010) | WP-1 | Done (#35) |
 | WP-18 | Fan module: spreads a fan of sibling bones (the Eagle's tail feathers) from the bend of performer joints, averaged (the Eagle's elbows, so the tail opens as the wings spread); feathers from the middle outwards, spread angle, input range, smoothing; tests and a desk test step | WP-1 | Done (#42) |
+| WP-22 | UE 5.9 beside UE 5.8 (ADR 0015): CI build and tests on both engines, per-engine Target.cs settings, one Fab source zip per engine | WP-9a, WP-9 | In review; not yet built on UE 5.9 |
 
 Work packages are listed in the order they are planned. The Wolf and Eagle (design overview §10)
 set that order: curves, digits and face first, because both characters use them, then the
@@ -51,6 +52,9 @@ live.
   (text, price tiers, media, category and tags) and the listing's address for the descriptor, a
   sample with content (Fab asks code plugins for a `Content` folder, and the plugin has none), and
   the live Fab technical requirements checked in a browser.
+- WP-22: the first build and tests on UE 5.9 (needs the CI runner, which is the maintainer's
+  desktop, or a local build), and a local `ProjectSandboxEditor` build on UE 5.9, which CI does not
+  do; whether the Fab listing form offers UE 5.9.
 - WP-10 at the desk: a Control Rig made in the Control Rig editor on a puppet's mesh, driven
   through the Control Rig module by a live performer (only a native rig built in code has been
   run through it): pick the rig in the module's details, set its variables, then drive it; profile the rig's

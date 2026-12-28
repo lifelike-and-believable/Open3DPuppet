@@ -55,6 +55,10 @@ The rest of this section is the full record, by work package.
   would leave out. 2 new tests (210).
 - **Release descriptor** (WP-9b): version 1.0.0, Beta instead of Experimental, the company's site,
   and the documentation link to the user guide.
+- **UE 5.9 beside UE 5.8** (WP-22, ADR 0015): CI builds the plugin and runs its tests on both
+  engines and makes one Fab source zip per engine, with that engine's `EngineVersion` in its
+  `.uplugin`. `fab-package.py` now needs `--engine-version`. The host project's Target.cs files
+  pick each engine's build settings. Not yet compiled on UE 5.9: that waits for the first CI run.
 
 ### Fixed
 

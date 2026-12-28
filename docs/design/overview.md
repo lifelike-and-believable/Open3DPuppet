@@ -50,7 +50,8 @@ worker thread:
 1. **Source.** For each performer slot, evaluate the bound Live Link subject
    (`ILiveLinkClient::EvaluateFrame_AnyThread` with `ULiveLinkAnimationRole`), giving bone names,
    parents and local transforms. A Transform-role subject (one tracked rigid body, such as a
-   puppeteer's rod) is read as a performer with one joint, `prop` (WP-7). A slot with no data this frame keeps its last pose; a slot that
+   puppeteer's rod) is read as a performer with one joint, `prop` (WP-7). A slot whose performer stops
+   sending holds its last pose, or blends to the animation (§6, ADR 0013); a slot that
    has never had data (or is not calibrated) leaves its modules' bones in the pose the node
    received. Each change of slot state is logged once.
 2. **Normalize.** Build an `FPuppetPerformerPose`: canonical joint lookup through the profile, and
@@ -141,6 +142,14 @@ the front and back of one creature. Examples:
 - A creature with a puppeteered tail: `Body` plus a `Tail` slot bound to a tracked rod, driving
   the tail with a Prop Chain module. The [multi-performer sample](../guides/multi-performer-sample.md)
   walks through this setup.
+
+**When a performer drops out** ([ADR 0013](../adr/0013-performer-drop-out.md)): Live Link says when a
+subject has stopped sending. By default its slot holds the last pose. A cast entry can instead hold
+for a time, then blend the slot to the animation in the node's input pose. When the performer
+returns, the slot blends from the held pose to theirs, and the puppet stays where it was held, then
+converges on the performer's place as after a hand-off (§12). Each slot does this on its own, so the
+other performers carry on. The node logs the loss and the return, and the Puppet Session panel shows
+the slot as **Performer lost**.
 
 ## 7. Live and recorded motion
 

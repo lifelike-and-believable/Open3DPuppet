@@ -314,6 +314,10 @@ TSharedRef<SWidget> SPuppetSessionPanel::MakeSlotRow(int32 PuppetIndex, int32 Sl
 		+ SHorizontalBox::Slot().AutoWidth()[PuppetSessionPanel::Cell(TAttribute<FText>::CreateLambda([this, PuppetIndex, SlotIndex]()
 			{
 				const FPuppetSlotStatus* Status = FindStatus(PuppetIndex, SlotIndex);
+				if (Status && Status->bPerformerLost)
+				{
+					return LOCTEXT("PerformerLost", "Performer lost");
+				}
 				return Status ? FText::FromString(PuppetSession::SlotStateText(static_cast<int32>(Status->State))) : FText::GetEmpty();
 			}), 190.0f)];
 

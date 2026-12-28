@@ -5,6 +5,7 @@
 #include "Animation/AnimNodeBase.h"
 #include "LiveLinkTypes.h"
 #include "PuppetClipSampler.h"
+#include "PuppetDropOut.h"
 #include "PuppetInstance.h"
 #include "PuppetPerformerCalibration.h"
 #include "Templates/SharedPointer.h"
@@ -67,6 +68,23 @@ struct OPEN3DPUPPET_API FPuppetCastEntry
 	TObjectPtr<UPuppetCalibrationAsset> SavedCalibration;
 
 	/**
+	 * What the slot does when the subject stops sending mid-show (ADR 0013). Live Link decides when
+	 * that is: Project Settings > Plugins > Live Link > Time Without Frame to be Considered as
+	 * Invalid, half a second by default. Blend To Animation needs an animation playing into the node's Source pose;
+	 * without one, a slot that owns the root goes to the mesh's reference pose.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cast|Drop-out", meta = (EditCondition = "Source == EPuppetCastSource::LiveLink", EditConditionHides))
+	EPuppetDropOut DropOut = EPuppetDropOut::HoldPose;
+
+	/** How long the last pose is held before the slot blends to the animation. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cast|Drop-out", meta = (EditCondition = "Source == EPuppetCastSource::LiveLink && DropOut == EPuppetDropOut::BlendToAnimation", EditConditionHides, ClampMin = "0", Units = "s"))
+	float DropOutHoldTime = 1.0f;
+
+	/** How long the blend to the animation takes, and the blend back to the performer's pose when they return. 0 cuts. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Cast|Drop-out", meta = (EditCondition = "Source == EPuppetCastSource::LiveLink", EditConditionHides, ClampMin = "0", Units = "s"))
+	float DropOutBlendTime = 1.0f;
+
+	/**
 	 * The performer clip: human motion on its own (performer) skeleton, retargeted through the
 	 * modules like a live performer. Its bones only; its curves are not read. Bones keep the take's
 	 * own translations whatever the skeleton's retargeting modes, but the sequence's Force Root Lock
@@ -122,6 +140,8 @@ struct FPuppetSlotStatus
 	FName Performer;
 	EPuppetSlotState State = EPuppetSlotState::NoData;
 	float ControlBlend = 1.0f;
+	/** The performer has driven the slot and stopped sending (ADR 0013). */
+	bool bPerformerLost = false;
 };
 
 /**
@@ -230,6 +250,8 @@ private:
 
 	TSharedPtr<FPuppetInstance> Instance;
 	TArray<FCastCalibration> CastCalibrations;
+	/** Whether each cast entry's performer is sending, from PreUpdate: Live Link reports it on the game thread. */
+	TArray<bool> CastPresent;
 	TArray<FCastClip> CastClips;
 	FPuppetClipSampler RestPoseSampler;
 	float BoundRestPoseTime = 0.0f;
@@ -239,4 +261,6 @@ private:
 	TArray<FTransform> InputLocal;
 	/** The EPuppetSlotState last logged per slot. */
 	TArray<int32> LoggedSlotStates;
+	/** Whether the slot's performer was last logged as lost. */
+	TArray<bool> LoggedLost;
 };

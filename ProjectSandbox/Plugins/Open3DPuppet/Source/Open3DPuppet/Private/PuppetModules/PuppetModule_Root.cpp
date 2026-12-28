@@ -71,7 +71,8 @@ namespace PuppetModuleRoot
 	private:
 		/**
 		 * Captures the hand-off offset on a re-centre, so the pelvis lands where the animation has it
-		 * (Original), then shrinks it towards identity over the convergence time (ADR 0008).
+		 * (Original), or when a lost performer is back, so it stays where it was held (ADR 0013), then
+		 * shrinks it towards identity over the convergence time (ADR 0008).
 		 */
 		void UpdateHandoff(FPuppetSolveContext& Context, const FTransform& Reference, const FTransform& Original)
 		{
@@ -95,6 +96,15 @@ namespace PuppetModuleRoot
 					CapturedTranslation = Original.GetTranslation() - Reference.GetTranslation() - FQuat(FVector::ZAxisVector, CapturedYaw).RotateVector(Move);
 					CapturedTranslation.Z = 0.0;
 				}
+				Remaining = Settings.bHoldOffset || Settings.ConvergenceTime > 0.0f ? 1.0f : 0.0f;
+			}
+			else if (Context.bPerformerReturned && bHasPrevious)
+			{
+				// The offset that puts the performer's new place where the last frame's offset put their
+				// old one. The turn is captured whether or not the pelvis follows it: every module's does.
+				const FQuat Turn = Context.HandoffOffset.GetRotation();
+				CapturedYaw = FMath::UnwindRadians(Turn.GetTwistAngle(FVector::ZAxisVector) + PreviousYaw - PerformerYaw);
+				CapturedTranslation = Context.HandoffOffset.GetTranslation() + Turn.RotateVector(PreviousMove) - FQuat(FVector::ZAxisVector, CapturedYaw).RotateVector(Move);
 				Remaining = Settings.bHoldOffset || Settings.ConvergenceTime > 0.0f ? 1.0f : 0.0f;
 			}
 			else if (!Settings.bHoldOffset && Remaining > 0.0f)

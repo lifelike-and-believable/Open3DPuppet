@@ -44,6 +44,7 @@ public:
 	int32 Num() const { return Names.Num(); }
 	TConstArrayView<FName> GetBoneNames() const { return Names; }
 	TConstArrayView<int32> GetParents() const { return Parents; }
+	TConstArrayView<FTransform> GetLocalTransforms() const { return Local; }
 	const FTransform& GetComponent(int32 Bone) const { return Component[Bone]; }
 	TConstArrayView<FTransform> GetComponentTransforms() const { return Component; }
 

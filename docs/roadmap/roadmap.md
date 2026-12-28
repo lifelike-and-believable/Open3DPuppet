@@ -29,6 +29,7 @@ Work packages (WPs) in the order they are planned. One WP per pull request, bran
 | WP-10 | Control Rig adapter module (ADR 0010) | WP-1 | Done (#35) |
 | WP-18 | Fan module: spreads a fan of sibling bones (the Eagle's tail feathers) from the bend of performer joints, averaged (the Eagle's elbows, so the tail opens as the wings spread); feathers from the middle outwards, spread angle, input range, smoothing; tests and a desk test step | WP-1 | Done (#42) |
 | WP-22 | UE 5.9 beside UE 5.8 (ADR 0015): CI build and tests on both engines, per-engine Target.cs settings, one Fab source zip per engine | WP-9a, WP-9 | In review; not yet built on UE 5.9 |
+| WP-20 | Performer drop-out (ADR 0013): hold the last pose or blend to the animation, per cast entry; the return without a jump; the loss logged and shown in the Puppet Session panel | WP-16 | In review |
 
 Work packages are listed in the order they are planned. The Wolf and Eagle (design overview §10)
 set that order: curves, digits and face first, because both characters use them, then the
@@ -55,6 +56,10 @@ live.
 - WP-22: the first build and tests on UE 5.9 (needs the CI runner, which is the maintainer's
   desktop, or a local build), and a local `ProjectSandboxEditor` build on UE 5.9, which CI does not
   do; whether the Fab listing form offers UE 5.9.
+- ADR 0013 sign-off (WP-20). Its default is confirmed (maintainer, 2026-12-28): a slot holds the last
+  pose when its performer drops out, and blending to the animation is opt-in.
+- WP-20 at the desk: a live performer's stream stopped and restarted
+  ([desk test plan](../guides/desk-test-plan.md) part 19): tune the default hold and blend times.
 - WP-10 at the desk: a Control Rig made in the Control Rig editor on a puppet's mesh, driven
   through the Control Rig module by a live performer (only a native rig built in code has been
   run through it): pick the rig in the module's details, set its variables, then drive it; profile the rig's

@@ -74,6 +74,12 @@ struct OPEN3DPUPPET_API FPuppetSolveContext
 	 * Distance since the last: dynamic modules start their simulation again from the pose.
 	 */
 	bool bTeleport = false;
+	/**
+	 * True on the frame a performer who dropped out is back (ADR 0013). The Root module on the root
+	 * slot then captures HandoffOffset so the puppet carries on from where it was held; bRecentre
+	 * wins when both are set.
+	 */
+	bool bPerformerReturned = false;
 
 	/** A performer joint's rotation change since calibration, in puppet component space (PuppetRetarget::RotationDelta), turned by the hand-off offset. */
 	FQuat GetJointDelta(int32 Joint) const;

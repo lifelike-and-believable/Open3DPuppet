@@ -49,8 +49,7 @@ limb that is bent the wrong way, use a [Rest Pose](../quick-start.md#match-the-r
 
 ## If it does not run
 
-- `the puppet's limb is straight in its reference pose; set Pole Direction`: as above. If the puppet
-  is running, then turn the module's **Enabled** off and on.
+- `the puppet's limb is straight in its reference pose; set Pole Direction`: as above.
 - `are not one limb (upper, then lower, then end)`: one of the three is not below the one before.
 - `Pelvis Relative needs a pelvis on both the puppet and the performer`: set **Pelvis Bone**, or
   check that the performer's pelvis is mapped.

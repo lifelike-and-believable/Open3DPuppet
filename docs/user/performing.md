@@ -29,25 +29,21 @@ Look at the slot's state below it instead.
 | **Not calibrated** | Motion is arriving. Calibrate to start. |
 | **Calibrated on another skeleton** | The performer's bones have changed since the calibration. Calibrate again. |
 | **Driving** | The performer drives the character. |
+| **Performer lost** | The performer's stream has stopped. The character holds the last pose, or blends to the animation. See [When a performer drops out](performer-drop-out.md). |
 
-**A performer who stops streaming still reads Driving.** The character holds the last pose it
-received. The list above does not show it either: a subject reads **Streaming** for as long as Live
-Link knows about it. Watch the subject's coloured dot in **Window > Virtual Production > Live
-Link**, which is green only while data arrives.
+The list of performers does not show a lost stream: a subject reads **Streaming** for as long as Live
+Link knows about it. Look at the slot's state, or at the subject's coloured dot in **Window >
+Virtual Production > Live Link**, which is green only while data arrives.
 
 ## Tune while it runs
 
 Press **Tune** on a running puppet to see its Puppet Asset in the panel. Numbers such as **Weight**,
 **Amplification**, **Stiffness** and a finger's gain apply on the next frame.
 
-Other changes, such as a bone name, a tick box, or a list, set the puppet up again. That is safe,
+Other changes, such as a bone name, a direction, a tick box, or a list, set the puppet up again. That is safe,
 but it restarts swinging chains and smoothing, and drops any offset left from a hand-over, so the
 character may jump to the performer's position. The Puppet Asset's own numbers, such as **Teleport
 Distance**, do the same, and so does calibrating again. Avoid all of these in front of an audience.
-
-**Directions need a nudge.** If you type a new **Pole Direction**, **Spread Axis**, **Yaw Axis** or
-**Pitch Axis** while the puppet is running and nothing changes, turn the module's **Enabled** off and
-on again.
 
 Edits change the asset. Save it to keep them.
 
@@ -108,6 +104,9 @@ calibrated, the character stays on the animation.
 When the performer takes over, they are rarely standing where the animation left the character. So
 the character stays where it is, then drifts to the performer's true position while they move. The
 [Root module](modules/root.md#after-a-hand-over) sets how fast, or tells it to keep the offset.
+
+To hand over from Sequencer or from a key, without Blueprint, see
+[Hand-off triggers](../guides/hand-off-triggers.md).
 
 Transitions run while you play. In the editor they also run if the viewport is real-time. Without
 the component, every slot is always under its performer.

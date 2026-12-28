@@ -12,6 +12,7 @@ a Live Link source. To try it without a capture system, use any animation of a p
 | [Quick start](quick-start.md) | You have a character and want to see it move. |
 | [Capture systems](capture-systems.md) | You are connecting a suit, cameras, a face app, or a tracked prop. |
 | [Performing](performing.md) | You are running a session: calibrating, tuning, handing the character between an animation and a performer, using several performers. |
+| [When a performer drops out](performer-drop-out.md) | You want to choose what the character does when a performer's stream stops. |
 | [Modules](modules/README.md) | You want to know what a module does and what its settings change. |
 | [Troubleshooting](troubleshooting.md) | The character does not move, or moves wrongly. |
 

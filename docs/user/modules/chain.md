@@ -21,10 +21,9 @@ has been exaggerated.
 
 For the neck, use `neck_01` to `head` on both sides.
 
-**Amplification** scales the whole turn since calibration, including the turn of the performer's
-body. If the performer turns 90 degrees to the side at 1.5, the spine twists 45 degrees further than
-the pelvis. Keep it close to 1 for a performer who turns around, and use larger values for one who
-faces the front.
+**Amplification** scales the bend relative to what the row hangs from: the pelvis for a spine, the
+last spine bone for a neck. The turn of the performer's whole body is not scaled. 0 keeps the row
+straight.
 
 ## If it does not run
 

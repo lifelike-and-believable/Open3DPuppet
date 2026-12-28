@@ -70,7 +70,7 @@ The rest of this section is the full record, by work package.
   `FPuppetControlRigInput` both became `unreal.PuppetControlRigInput`, so one was not exposed. The
   enum is now `unreal.PuppetControlRigInputKind`. 1 new test (197) checks every enum and struct in
   the plugin.
-- **Seven problems found while writing the user guide** (2026-12-28). 6 new tests (214).
+- **Seven problems found while writing the user guide** (2026-12-28). 6 new tests (243).
   - **Eyes, left and right with Curves:** the eyes looked right when the performer looked left. The
     default `YawAxis` is now down (0, 0, -1): in Unreal a positive turn about up goes right. A
     puppet that set the axis itself keeps its value.

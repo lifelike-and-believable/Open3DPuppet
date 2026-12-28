@@ -22,21 +22,20 @@ Each entry in **Digits** is one finger driving one digit:
 The finger and the digit can have different numbers of bones. A creature with fewer digits leaves
 fingers out. A creature with more can use one finger for several.
 
-**Spread Axis** (default up) matters only when a gain is not 1. It tells the module which part of a
-movement is spread: turning about this axis is spread, and everything else is curl. Set it to the
+**Spread Axis** (default up) tells the module which part of a movement is spread: turning about this
+axis is spread, and everything else is curl. It is also the axis that lines a finger up with a digit
+that points another way, so it matters with gains of 1 too. Set it to the
 direction the palm faces in the character's rest pose, in the character's space. Up suits a hand
 held flat in a T-pose, and it makes no difference whether the axis points into or out of the palm.
 
-## The digits must point the same way as the fingers
+## Digits that point another way
 
-A bend is copied in the direction the performer makes it. So the character's fingers, at rest, have
-to point the way the performer's do when they calibrate. If they do not, a curl comes out as a swing
-or a roll.
+A digit does not have to point the way the performer's finger does. A toe or a talon that points
+forward curls in its own direction, even though the performer's fingers point to the side in a T-pose.
+The module works this out from the rest poses, turning about **Spread Axis**.
 
-- For a hand, [match the rest poses](../quick-start.md#match-the-rest-poses).
-- For toes or talons that point forward, while the performer's fingers point to the side in a
-  T-pose, use a [Curve to Bone](curve-to-bone.md) for each joint, driven by a
-  [finger curl](../capture-systems.md#fingers).
+- A digit of one bone is taken to point away from its parent bone.
+- A digit that points along **Spread Axis**, or close to it, is not turned.
 
 ## If it does not run
 

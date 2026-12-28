@@ -23,8 +23,8 @@ slot's state in **Tools > Puppet Session**.
 
 If the slot is driving and nothing moves:
 
-- The performer may have stopped streaming. A slot stays on **Driving** and holds the last pose.
-  Check the dot in the Live Link window.
+- The performer may have stopped streaming a moment ago. Live Link takes half a second to notice,
+  then the slot reads [**Performer lost**](performer-drop-out.md).
 - The slot may be under the animation. In the Puppet Session panel, check that **Control** is at 1.
 - The modules may not be running. Look in the log for [`cannot run`](#a-module-cannot-run), and
   check **Enabled** and **Weight** on each.
@@ -45,12 +45,11 @@ wrong, or that the subject is not streaming yet.
 | Feet float or sink | Adjust **Height Offset** on the Root module. |
 | Strides far too long or short, or the character hovers | Check **Pelvis Bone** on the Puppet Asset. The character's scale comes from its height. |
 | Hands do not meet when the performer's do | Expected if the proportions differ. Try **Pelvis Relative** or **Absolute** as the arm's [Effector Mode](modules/two-bone-limb.md). |
-| An elbow or knee bends the wrong way | If the limb is straight in the mesh's own pose, set **Pole Direction** on it, then turn its **Enabled** off and on. If it is slightly bent the wrong way there, give the puppet a [Rest Pose](quick-start.md#match-the-rest-poses). |
+| An elbow or knee bends the wrong way | If the limb is straight in the mesh's own pose, set **Pole Direction** on it. If it is slightly bent the wrong way there, give the puppet a [Rest Pose](quick-start.md#match-the-rest-poses). |
 | Left and right are swapped | Check the profile, and that each left module names the performer's left joints. Mirroring on purpose is not possible. |
-| The spine twists too far when the performer turns around | Bring the [Chain](modules/chain.md)'s **Amplification** back towards 1. |
-| The eyes look left when the performer looks right | Reverse the sign of **Yaw Axis** on the [Eyes module](modules/eyes.md). |
+| The eyes look left when the performer looks right | With **Curves**, reverse the sign of **Yaw Axis** on the [Eyes module](modules/eyes.md). |
 | The head tilts or the neck stretches oddly | Check that the profile's `spine_05` is the last bone below the neck, and that `neck_01` and `head` are right. |
-| Fingers swing sideways or roll instead of curling | The character's fingers do not point the way the performer's did at calibration. See [Digits](modules/digits.md#the-digits-must-point-the-same-way-as-the-fingers). |
+| Fingers swing sideways or roll instead of curling | **Spread Axis** does not match the way the palm faces. See [Digits](modules/digits.md#digits-that-point-another-way). |
 | A take plays, but the character walks on the spot | Turn off **Force Root Lock** in the animation, and check **Drive Translation** on the Root module. |
 | The character jumps back every few seconds | The take is looping. Turn off **Loop**, or use a longer one. |
 
@@ -78,16 +77,17 @@ on. The puppet tries again when you change the setup or calibrate.
 | `the performer has no chain from 'A' to 'B'` | One of the two is missing, or the second is not below the first. For Digits, the source may have no fingers. |
 | `the puppet has no bone 'X'`, `the puppet has no chain from 'A' to 'B'` | The mesh has no such bones. Set **Target Mesh**, and pick from the lists. |
 | `the puppet has no pelvis bone` | Set **Pelvis Bone** on the Puppet Asset. |
-| `the puppet's limb is straight in its reference pose` | Set **Pole Direction** on the [limb](modules/two-bone-limb.md), then turn its **Enabled** off and on. |
+| `the puppet's limb is straight in its reference pose` | Set **Pole Direction** on the [limb](modules/two-bone-limb.md). |
 | `only a module on the root slot may drive translation` | Turn off **Drive Translation** on that Root module, or move it to the root slot. |
 
 For the rest, see "If it does not run" on the [module's page](modules/README.md).
 
 ## During a session
 
-**A performer drops out.** The character holds the last pose. When the stream returns under the same
-name with the same bones, it carries on, and no calibration is needed. If a drop-out would look bad, hand
-the slot to an animation with [**To animation**](performing.md#hand-over-between-an-animation-and-a-performer).
+**A performer drops out.** The slot reads **Performer lost** and the character holds the last pose.
+When the stream returns under the same name with the same bones, the character moves smoothly back to
+the performer, and no calibration is needed. If holding would look bad, the slot can blend to an
+animation instead. See [When a performer drops out](performer-drop-out.md).
 
 **The character jumps when a setting changes.** Tick boxes, names and lists set the puppet up again
 and drop the offset kept from a hand-over. So does calibrating again. Numbers on a module do not. See
@@ -100,8 +100,6 @@ stays on the animation. If you are not playing, the viewport must be real-time.
 **After a hand-over the character stands off its mark.** That is the offset being worked off, only
 while the performer moves. Ask them to walk, or shorten **Convergence Time** on the
 [Root module](modules/root.md#after-a-hand-over).
-
-**A profile change has no effect.** Stop and start play, or recompile the Animation Blueprint.
 
 **A new calibration is ignored, or an old one is used.** A calibration made or applied since the
 editor started always wins over **Saved Calibration**. Press **Clear** in the Puppet Session panel

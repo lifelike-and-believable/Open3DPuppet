@@ -41,7 +41,9 @@ struct OPEN3DPUPPET_API FPuppetDigit
  * Drives puppet digits (fingers, toes, talons, feathers) from the performer's fingers, relative to
  * the hand (ADR 0006): a digit curls and spreads the same way whatever the hand or the paw is doing.
  * A finger and a digit need not have the same number of bones; the finger's total bend is spread
- * along the digit by relative position (design overview §4). One finger may drive several digits.
+ * along the digit by relative position (design overview §4). A digit that points another way than
+ * the finger at rest (a toe that points forward) curls in its own direction; a digit of one bone is
+ * taken to point from its parent to itself. One finger may drive several digits.
  */
 UCLASS(meta = (DisplayName = "Digits"))
 class OPEN3DPUPPET_API UPuppetModule_Digits : public UPuppetModule
@@ -58,7 +60,9 @@ public:
 
 	/**
 	 * The axis fingers spread about, in the puppet's component space at rest (the palm's normal; up
-	 * for a hand that is flat in a T-pose). Rotation about it is spread, the rest is curl.
+	 * for a hand that is flat in a T-pose). Rotation about it is spread, the rest is curl. Curls are
+	 * also turned about it from the finger's direction at rest to the digit's, so it matters with
+	 * gains of 1 too.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Retarget")
 	FVector SpreadAxis = FVector::UpVector;

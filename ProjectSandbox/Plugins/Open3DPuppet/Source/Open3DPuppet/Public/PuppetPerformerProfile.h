@@ -74,4 +74,17 @@ public:
 	 */
 	UFUNCTION()
 	TArray<FName> GetSourceBoneOptions() const;
+
+	/** Changes whenever a mapping is edited, so a running puppet looks its performer's names up again. */
+	int32 GetRevision() const { return Revision; }
+
+	/** Records an edit of a mapping. Game thread only. */
+	void MarkChanged() { ++Revision; }
+
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+
+private:
+	int32 Revision = 0;
 };

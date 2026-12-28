@@ -5,6 +5,7 @@
 #include "Open3DPuppetLog.h"
 #include "PuppetAsset.h"
 #include "PuppetModule.h"
+#include "PuppetPerformerProfile.h"
 
 namespace PuppetInstance
 {
@@ -25,6 +26,11 @@ namespace PuppetInstance
 			}
 		}
 		return true;
+	}
+
+	int32 ProfileRevision(const UPuppetPerformerProfile* Profile)
+	{
+		return Profile ? Profile->GetRevision() : 0;
 	}
 }
 
@@ -97,7 +103,8 @@ EPuppetSlotState FPuppetInstance::GetSlotState(int32 Slot) const
 bool FPuppetInstance::SetPerformerSkeleton(int32 Slot, TConstArrayView<FName> BoneNames, TConstArrayView<int32> BoneParents, const UPuppetPerformerProfile* Profile, FString& OutError)
 {
 	FSlot& State = Slots[Slot];
-	if (State.Performer.HasSkeleton(BoneNames, BoneParents))
+	const int32 ProfileRevision = PuppetInstance::ProfileRevision(Profile);
+	if (State.Performer.HasSkeleton(BoneNames, BoneParents) && State.BoneProfile == Profile && State.BoneProfileRevision == ProfileRevision)
 	{
 		return true;
 	}
@@ -113,6 +120,8 @@ bool FPuppetInstance::SetPerformerSkeleton(int32 Slot, TConstArrayView<FName> Bo
 		State.RejectedParents = BoneParents;
 		return false;
 	}
+	State.BoneProfile = Profile;
+	State.BoneProfileRevision = ProfileRevision;
 	State.RejectedNames.Reset();
 	State.RejectedParents.Reset();
 	return true;
@@ -126,12 +135,15 @@ bool FPuppetInstance::SetPerformerTransforms(int32 Slot, TConstArrayView<FTransf
 void FPuppetInstance::SetPerformerCurveNames(int32 Slot, TConstArrayView<FName> CurveNames, const UPuppetPerformerProfile* Profile)
 {
 	FSlot& State = Slots[Slot];
-	if (State.Performer.HasCurveNames(CurveNames))
+	const int32 ProfileRevision = PuppetInstance::ProfileRevision(Profile);
+	if (State.Performer.HasCurveNames(CurveNames) && State.CurveProfile == Profile && State.CurveProfileRevision == ProfileRevision)
 	{
 		return;
 	}
 	InvalidateSlot(Slot);
 	State.Performer.SetCurveNames(CurveNames, Profile);
+	State.CurveProfile = Profile;
+	State.CurveProfileRevision = ProfileRevision;
 }
 
 bool FPuppetInstance::SetPerformerCurveValues(int32 Slot, TConstArrayView<float> Values)

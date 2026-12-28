@@ -11,6 +11,7 @@
 #include "Harness/PuppetTestModules.h"
 #include "PuppetAsset.h"
 #include "PuppetModules/PuppetModule_Chain.h"
+#include "PuppetPerformerProfile.h"
 
 namespace PuppetInstanceTests
 {
@@ -110,6 +111,45 @@ bool FPuppetInstanceRejectedSkeletonTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("A valid skeleton is accepted"), Puppet.Instance.SetPerformerSkeleton(0, Performer.Names, Performer.Parents, nullptr, Error));
 	Puppet.Instance.SetPerformerSkeleton(0, Names, Cycle, nullptr, Error);
 	TestFalse(TEXT("The invalid one is reported again after a valid one"), Error.IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuppetInstanceProfileEditTest, "Open3DPuppet.Instance.Slots.ProfileEditReachesARunningPuppet", OPEN3DPUPPET_TEST_FLAGS)
+bool FPuppetInstanceProfileEditTest::RunTest(const FString& Parameters)
+{
+	// The source calls the head "Skull" and a curve "Mouth"; the profile learns both while the puppet runs.
+	// Once before it is mapped, once after the profile is taken away.
+	AddExpectedMessagePlain(TEXT("the performer has no chain from 'neck_01' to 'head'"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 2);
+	PuppetTests::FPuppet Puppet(PuppetTests::Biped());
+	PuppetInstanceTests::AddChain(Puppet, TEXT("Body"), TEXT("neck_01"), TEXT("head"));
+	PuppetTests::FPerformer Performer(PuppetTests::Biped());
+	Performer.Names[Performer.Names.IndexOfByKey(FName(TEXT("head")))] = TEXT("Skull");
+	const TArray<FName> CurveNames = { TEXT("Mouth") };
+	UPuppetPerformerProfile* Profile = NewObject<UPuppetPerformerProfile>();
+
+	FString Error;
+	const auto Drive = [&](const UPuppetPerformerProfile* Using)
+	{
+		Puppet.Instance.SetPerformerSkeleton(0, Performer.Names, Performer.Parents, Using, Error);
+		Puppet.Instance.SetPerformerTransforms(0, Performer.Local);
+		Puppet.Instance.SetPerformerCurveNames(0, CurveNames, Using);
+		Puppet.Solve();
+	};
+	Puppet.Build();
+	Puppet.Calibrate(0, Performer);
+	Performer.SetLocalRotation(TEXT("neck_01"), PuppetTests::Rotation(FVector::XAxisVector, 30.0));
+	Drive(Profile);
+	PuppetTests::TestRotation(*this, TEXT("Not mapped: the head stays"), Puppet.Component(TEXT("head")).GetRotation(), FQuat::Identity);
+
+	Profile->CanonicalToSource.Add(TEXT("head"), TEXT("Skull"));
+	Profile->CurveCanonicalToSource.Add(TEXT("jawOpen"), TEXT("Mouth"));
+	Profile->MarkChanged();
+	Drive(Profile);
+	PuppetTests::TestRotation(*this, TEXT("Mapped: the head follows"), Puppet.Component(TEXT("head")).GetRotation(), PuppetTests::Rotation(FVector::XAxisVector, 30.0));
+	TestNotEqual(TEXT("The curve is found by its canonical name"), Puppet.Instance.GetPerformerPose(0).FindCurve(TEXT("jawOpen")), static_cast<int32>(INDEX_NONE));
+
+	Drive(nullptr);
+	TestEqual(TEXT("Without the profile the joint is unknown again"), Puppet.Instance.GetPerformerPose(0).FindJoint(TEXT("head")), static_cast<int32>(INDEX_NONE));
 	return true;
 }
 

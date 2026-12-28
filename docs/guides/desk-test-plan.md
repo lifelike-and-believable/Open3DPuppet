@@ -193,7 +193,7 @@ running.
    connects and calibrates. A puppet in a linked anim graph is listed too.
 4. With a Puppet Performance Component on the actor: drag **Control** and watch the slot blend;
    **To performer** and **To animation** run a transition of the set duration; **Re-centre**
-   keeps the puppet where it is. Without one, the row says the slot is always under the
+   moves the puppet to the animation's position and converges from there. Without one, the row says the slot is always under the
    performer.
 5. **Tune** shows the puppet asset below. Drag a module's Amplification or Stiffness while the
    performer moves after a hand-off. **Expect:** the change shows at once and the puppet does not
@@ -256,8 +256,8 @@ repeats exactly and needs no suit. Live checks come after, with the same setups 
    - **Vertical Scale** with `MM_Jump`: the jump's height scales.
    - **Height Offset** `20`: the pelvis rises 20 cm.
    - Turn off **Drive Translation**: the puppet walks in place.
-4. **Chain:** on the spine Chain, **Amplification** `0` (the spine stays in its reference pose)
-   and `2` (the spine sways twice as much).
+4. **Chain:** on the spine Chain, **Amplification** `0` (the spine stays straight on the pelvis and
+   turns with it) and `2` (the spine sways twice as much, and still faces the way the pelvis does).
 5. **Weight:** on one arm's Two-Bone Limb, Weight `0`: the arm stays in the node's input pose;
    `0.5`: halfway.
 6. **Stretch:** on an arm with Effector Mode `Absolute`, cast `MM_Attack_01` on Quinn. With
@@ -279,8 +279,9 @@ setup):
    hand off: the offset holds while the performer stands still. **Hold Offset** on: it never
    converges.
 4. `TransitionToAnimation(Body, 1)`: back to the idle in 1 second, no snap.
-5. **Re-centre** mid-walk (`Recentre(Body)` or the panel's button). **Expect:** the puppet stays
-   where it is and converges as after a hand-off.
+5. **Re-centre** mid-walk (`Recentre(Body)` or the panel's button). **Expect:** the puppet moves
+   to where the animation has it and converges as after a hand-off. At **Control** `0` it does not
+   move, since the animation has it already.
 6. **Control** slider in the Puppet Session panel at `0.5`: the pose is halfway between idle and
    walk.
 

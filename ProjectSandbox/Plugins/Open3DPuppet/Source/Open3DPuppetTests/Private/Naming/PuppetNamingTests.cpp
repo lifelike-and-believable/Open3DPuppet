@@ -219,4 +219,32 @@ bool FPuppetNamingProfileTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuppetNamingProfileRevisionTest, "Open3DPuppet.Naming.Profile.EditsOfAMappingChangeTheRevision", OPEN3DPUPPET_TEST_FLAGS)
+bool FPuppetNamingProfileRevisionTest::RunTest(const FString& Parameters)
+{
+	UPuppetPerformerProfile* Profile = NewObject<UPuppetPerformerProfile>();
+	const auto Changes = [Profile](const TCHAR* Member)
+	{
+		const int32 Before = Profile->GetRevision();
+		FPropertyChangedEvent Event(FindFProperty<FProperty>(UPuppetPerformerProfile::StaticClass(), Member), EPropertyChangeType::ValueSet);
+		Profile->PostEditChangeProperty(Event);
+		return Profile->GetRevision() != Before;
+	};
+	TestTrue(TEXT("The bone mapping"), Changes(TEXT("CanonicalToSource")));
+	TestTrue(TEXT("The curve mapping"), Changes(TEXT("CurveCanonicalToSource")));
+	TestFalse(TEXT("An Auto-Map field maps nothing by itself"), Changes(TEXT("SourceSubject")));
+
+	const PuppetNamingTests::FSource Unrelated({ { TEXT("Bone_A"), TEXT(""), FVector::ZeroVector } });
+	int32 Before = Profile->GetRevision();
+	Profile->MapBones(Unrelated.Names(), Unrelated.Parents(), PuppetNaming::DefaultSchemes());
+	TestEqual(TEXT("A mapping that finds nothing"), Profile->GetRevision(), Before);
+
+	const TStrongObjectPtr<USkeleton> Skeleton = PuppetTests::MakeSkeleton(PuppetNamingTests::Body(TEXT("mixamorig:"), true).Bones());
+	Profile->SourceSkeleton = Skeleton.Get();
+	Before = Profile->GetRevision();
+	Profile->MapFromSkeleton();
+	TestNotEqual(TEXT("Map From Skeleton"), Profile->GetRevision(), Before);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

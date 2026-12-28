@@ -7,6 +7,7 @@
 #include "PuppetPerformerCalibration.h"
 #include "PuppetPerformerPose.h"
 #include "PuppetRetargetMath.h"
+#include "UObject/Class.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(PuppetModule)
 
@@ -68,10 +69,10 @@ namespace PuppetEditing
 {
 	bool IsLiveEdit(const FPropertyChangedEvent& Event)
 	{
-		// A value set in place; adding, removing or moving entries changes what Bind resolved.
+		// A value set in place; adding, removing or moving entries changes what Bind resolved. One component of a vector is an edit of the vector.
 		const EPropertyChangeType::Type InPlace = EPropertyChangeType::ValueSet | EPropertyChangeType::Interactive | EPropertyChangeType::ResetToDefault;
 		const FProperty* Property = Event.Property;
-		return (Event.ChangeType & InPlace) != 0 && Property
+		return (Event.ChangeType & InPlace) != 0 && Property && Property->GetOwnerStruct() != TBaseStructure<FVector>::Get()
 			&& (Property->IsA<FFloatProperty>() || Property->IsA<FDoubleProperty>() || Property->IsA<FIntProperty>());
 	}
 }

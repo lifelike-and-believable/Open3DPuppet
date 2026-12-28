@@ -33,7 +33,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Puppet", meta = (GetOptions = "GetPuppetBoneOptions"))
 	FName PuppetEnd = TEXT("spine_05");
 
-	/** Scales the performer's rotations: below 1 damps the motion, above 1 exaggerates it. */
+	/**
+	 * Scales the chain's bend relative to what it hangs from (for a spine, the pelvis): below 1 damps
+	 * it, above 1 exaggerates it, 0 keeps the chain straight. The body's own turn is not scaled.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Retarget", meta = (ClampMin = "0.0", UIMax = "3.0"))
 	float Amplification = 1.0f;
 

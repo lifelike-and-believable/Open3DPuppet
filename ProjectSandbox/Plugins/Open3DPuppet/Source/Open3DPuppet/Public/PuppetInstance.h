@@ -61,7 +61,7 @@ public:
 
 	/**
 	 * Gives a slot its performer's skeleton (from Live Link static data). Does nothing when the
-	 * skeleton is unchanged; otherwise the slot's modules bind again. False, with OutError, when
+	 * skeleton and the profile are unchanged; otherwise the slot's modules bind again. False, with OutError, when
 	 * the skeleton is invalid; the slot then has no data. The same invalid skeleton again returns
 	 * false with OutError empty, so a caller logs each rejection once.
 	 */
@@ -70,7 +70,7 @@ public:
 	/** Gives a slot this frame's local bone transforms. False on a count mismatch; the slot keeps its last pose. */
 	bool SetPerformerTransforms(int32 Slot, TConstArrayView<FTransform> LocalTransforms);
 
-	/** Gives a slot its performer's curve names (Live Link static data). The slot's modules bind again when they change. */
+	/** Gives a slot its performer's curve names (Live Link static data). The slot's modules bind again when they or the profile change. */
 	void SetPerformerCurveNames(int32 Slot, TConstArrayView<FName> CurveNames, const UPuppetPerformerProfile* Profile);
 
 	/** Gives a slot this frame's curve values. False on a count mismatch; the slot keeps its last values. */
@@ -108,6 +108,11 @@ private:
 	{
 		FName Name;
 		FPuppetPerformerPose Performer;
+		/** The profiles, and their revisions, the performer's bone and curve names were looked up with. Compared, never read. */
+		const UPuppetPerformerProfile* BoneProfile = nullptr;
+		const UPuppetPerformerProfile* CurveProfile = nullptr;
+		int32 BoneProfileRevision = 0;
+		int32 CurveProfileRevision = 0;
 		FPuppetPerformerCalibration Calibration;
 		bool bHasCalibration = false;
 		FQuat Alignment = FQuat::Identity;

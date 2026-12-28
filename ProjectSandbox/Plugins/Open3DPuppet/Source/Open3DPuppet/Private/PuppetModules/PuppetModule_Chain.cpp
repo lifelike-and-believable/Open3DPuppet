@@ -52,12 +52,13 @@ namespace PuppetModuleChain
 
 		virtual void Solve(FPuppetSolveContext& Context) override
 		{
+			// Amplify the chain's own bend, not the turn of the body it hangs from or the hand-off turn; both deltas carry those.
+			const int32 PerformerBase = Context.Performer.GetParents()[PerformerChain[0]];
+			const FQuat Base = PerformerBase == INDEX_NONE ? Context.HandoffOffset.GetRotation() : Context.GetJointDelta(PerformerBase);
 			for (int32 Index = 0; Index < PerformerChain.Num(); ++Index)
 			{
 				const FQuat Delta = Context.GetJointDelta(PerformerChain[Index]);
-				// Amplify the performer's motion, not the hand-off turn the delta carries.
-				const FQuat Turn = Context.HandoffOffset.GetRotation();
-				Deltas[Index] = Settings.Amplification == 1.0f ? Delta : Turn * PuppetRetarget::ScaleRotation(Turn.Inverse() * Delta, Settings.Amplification);
+				Deltas[Index] = Settings.Amplification == 1.0f ? Delta : Base * PuppetRetarget::ScaleRotation(Base.Inverse() * Delta, Settings.Amplification);
 			}
 			// Before any write: writing a bone moves its descendants.
 			for (int32 Index = 0; Index < PuppetChain.Num(); ++Index)

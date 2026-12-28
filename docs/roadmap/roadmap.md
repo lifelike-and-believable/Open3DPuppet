@@ -45,7 +45,7 @@ live.
 
 - WP-22: the first build and tests on UE 5.9 (needs the CI runner, which is the maintainer's
   desktop, or a local build), and a local `ProjectSandboxEditor` build on UE 5.9, which CI does not
-  do; sign-off of ADR 0015; whether the Fab listing form offers UE 5.9.
+  do; whether the Fab listing form offers UE 5.9.
 - WP-10 at the desk: a Control Rig made in the Control Rig editor on a puppet's mesh, driven
   through the Control Rig module by a live performer (only a native rig built in code has been
   run through it): pick the rig in the module's details, set its variables, then drive it; profile the rig's

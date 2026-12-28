@@ -1,6 +1,6 @@
 # 0015: Supported engine versions (UE 5.8 and 5.9)
 
-- **Status:** Proposed (pending maintainer sign-off)
+- **Status:** Accepted (maintainer sign-off 2026-12-28)
 - **Date:** 2026-12-28
 - **Related:** WP-22. Amends [ADR 0001](0001-platform-and-engine-scope.md) decision 1 (engines) and decision 4 (Target.cs settings), as decision 1 asks for each new engine version. Win64 only stays. Follows Open3DBroadcast ADR 0014 (two engine versions at a time) and ADR 0019 (UE 5.8 and 5.9).
 

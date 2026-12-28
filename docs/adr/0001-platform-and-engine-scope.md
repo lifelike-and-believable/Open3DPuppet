@@ -1,6 +1,6 @@
 # 0001: Platform and engine scope
 
-- **Status:** Accepted (maintainer sign-off 2026-10-24)
+- **Status:** Accepted (maintainer sign-off 2026-10-24); decisions 1 and 4 amended by [ADR 0015](0015-ue-5-9-support.md)
 - **Date:** 2026-10-24
 - **Related:** Open3DBroadcast ADR 0001 (Win64) and ADR 0014 (engine versions), whose conventions this project follows
 

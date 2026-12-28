@@ -56,6 +56,16 @@ Until then changes collect under `## Unreleased`.
 
 ### Added
 
+- **Hand-off triggers** (WP-17, ADR 0012): two components that call the Puppet Performance
+  component. **Puppet Hand-off Cue** has a keyable **Performer Control** (0 the animation, 1 the
+  performer), so a hand-off is a curve on a Level Sequence that scrubs with it; leaving 0
+  re-centres the puppet as a timed transition does, and an operator's hand-off holds while the
+  curve is flat. **Puppet Hand-off Input** maps Enhanced Input actions to Toggle, To Performer, To
+  Animation or Re-centre, once per press. `UPuppetPerformanceComponent` gains
+  `IsPerformerInControl`. The plugin now depends on the engine's Enhanced Input plugin, which is
+  enabled by default. `TransitionToPerformer` now re-centres only from the animation (control blend
+  0), so calling it twice, or turning a fade round, no longer jumps the puppet to the animation. A
+  user guide (`docs/guides/hand-off-triggers.md`) covers both. 12 new tests.
 - **Fan module** (WP-18): the Eagle's tail fan opens as the wings spread. The bends of the
   listed `PerformerJoints` (both elbows by default) are averaged and remapped from `ClosedBend`
   (the fan at its reference pose) to `OpenBend` (fully open), with optional `SmoothingTime`.

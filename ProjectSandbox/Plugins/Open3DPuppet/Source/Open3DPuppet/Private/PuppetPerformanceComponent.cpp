@@ -15,7 +15,12 @@ UPuppetPerformanceComponent::UPuppetPerformanceComponent()
 
 void UPuppetPerformanceComponent::TransitionToPerformer(FName Slot, float Duration, EPuppetEasing Easing)
 {
-	++FindOrAddSlot(Slot).RecentreCount;
+	FSlotState& State = FindOrAddSlot(Slot);
+	// The performer already moves the puppet above 0, so re-centring there would jump it to the animation.
+	if (State.Blend <= 0.0f)
+	{
+		++State.RecentreCount;
+	}
 	StartTransition(Slot, 1.0f, Duration, Easing);
 }
 
@@ -44,6 +49,12 @@ bool UPuppetPerformanceComponent::IsTransitioning(FName Slot) const
 {
 	const FSlotState* State = Slots.Find(Slot);
 	return State && State->bActive;
+}
+
+bool UPuppetPerformanceComponent::IsPerformerInControl(FName Slot) const
+{
+	const FSlotState* State = Slots.Find(Slot);
+	return (State && State->bActive ? State->To : GetControlBlend(Slot)) > 0.5f;
 }
 
 void UPuppetPerformanceComponent::Recentre(FName Slot)

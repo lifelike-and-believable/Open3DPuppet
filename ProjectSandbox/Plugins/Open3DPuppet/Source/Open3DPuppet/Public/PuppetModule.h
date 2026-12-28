@@ -182,8 +182,8 @@ namespace PuppetEditing
 	 * True when an edit to a module's settings applies live, without binding the puppet again
 	 * (WP-8): a number set in place (Weight, Amplification, Stiffness, a digit's gain), which
 	 * solvers read every frame. Binding again would reset the puppet's hand-off offset and its
-	 * dynamics, so tuning during a session must not. Names, vectors, enums, flags and changes to
-	 * arrays and maps still bind again, since solvers resolve them in Bind.
+	 * dynamics, so tuning during a session must not. Names, vectors (one component too), enums,
+	 * flags and changes to arrays and maps still bind again, since solvers resolve them in Bind.
 	 */
 	OPEN3DPUPPET_API bool IsLiveEdit(const FPropertyChangedEvent& Event);
 }

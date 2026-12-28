@@ -42,6 +42,10 @@ Until then changes collect under `## Unreleased`.
   enabled failed (RulesError), and CI built the editor target only, with Fab disabled
   (`-DisableFabPlugin`, #41). Epic rolled Fab back to 0.0.21, which builds; the switch is
   removed and CI builds the Development and Shipping game targets again.
+- **UE 5.9 beside UE 5.8** (WP-22, ADR 0015): CI builds the plugin and runs its tests on both
+  engines and makes one Fab source zip per engine, with that engine's `EngineVersion` in its
+  `.uplugin`. `fab-package.py` now needs `--engine-version`. The host project's Target.cs files
+  pick each engine's build settings. Not yet compiled on UE 5.9: that waits for the first CI run.
 
 ### Fixed
 

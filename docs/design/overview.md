@@ -189,7 +189,7 @@ and handing control between a clip and a performer.
 
 ## 9. Out of scope for now
 
-- Platforms other than Win64 and engines before 5.8 (ADR 0001).
+- Platforms other than Win64 and engines before 5.8 (ADR 0001, ADR 0015).
 
 ## 10. First characters: Wolf and Eagle
 

@@ -193,7 +193,7 @@ running.
    connects and calibrates. A puppet in a linked anim graph is listed too.
 4. With a Puppet Performance Component on the actor: drag **Control** and watch the slot blend;
    **To performer** and **To animation** run a transition of the set duration; **Re-centre**
-   keeps the puppet where it is. Without one, the row says the slot is always under the
+   moves the puppet to where the animation is. Without one, the row says the slot is always under the
    performer.
 5. **Tune** shows the puppet asset below. Drag a module's Amplification or Stiffness while the
    performer moves after a hand-off. **Expect:** the change shows at once and the puppet does not
@@ -279,8 +279,8 @@ setup):
    hand off: the offset holds while the performer stands still. **Hold Offset** on: it never
    converges.
 4. `TransitionToAnimation(Body, 1)`: back to the idle in 1 second, no snap.
-5. **Re-centre** mid-walk (`Recentre(Body)` or the panel's button). **Expect:** the puppet stays
-   where it is and converges as after a hand-off.
+5. **Re-centre** mid-walk (`Recentre(Body)` or the panel's button). **Expect:** the puppet jumps
+   to where the idle is and converges as after a hand-off.
 6. **Control** slider in the Puppet Session panel at `0.5`: the pose is halfway between idle and
    walk.
 7. **Sequencer cue (WP-17):** set it up as the [guide](hand-off-triggers.md#from-sequencer) says,

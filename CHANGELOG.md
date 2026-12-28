@@ -65,7 +65,8 @@ Until then changes collect under `## Unreleased`.
   `IsPerformerInControl`. The plugin now depends on the engine's Enhanced Input plugin, which is
   enabled by default. `TransitionToPerformer` now re-centres only from the animation (control blend
   0), so calling it twice, or turning a fade round, no longer jumps the puppet to the animation. A
-  user guide (`docs/guides/hand-off-triggers.md`) covers both. 12 new tests.
+  user guide (`docs/guides/hand-off-triggers.md`) covers both. The docs now say what Re-centre does:
+  it moves the puppet to the animation's position, then converges on the performer. 12 new tests.
 - **Fan module** (WP-18): the Eagle's tail fan opens as the wings spread. The bends of the
   listed `PerformerJoints` (both elbows by default) are averaged and remapped from `ClosedBend`
   (the fan at its reference pose) to `OpenBend` (fully open), with optional `SmoothingTime`.

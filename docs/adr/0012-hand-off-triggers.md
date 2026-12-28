@@ -104,9 +104,10 @@ gestures stay in WP-17.
 
 1. ~~Is a drawn fade the right control in Sequencer, or a keyed side (animation or performer) with
    a duration and easing on the component?~~ The drawn fade (maintainer, 2026-12-28).
-2. What should Re-centre do while the performer has the puppet? The desk test plan (part 11, step 5)
-   and the function's comment say the puppet stays where it is. The Root module (WP-16) moves it to
-   the animation's position and converges from there. This change leaves that as it is, and the
-   user guide describes what the code does.
+2. ~~What should Re-centre do while the performer has the puppet: stay where it is, as the docs said,
+   or move to the animation's position and converge from there, as the Root module (WP-16) does?~~
+   Move to the animation's position (maintainer, 2026-12-28). It brings the puppet back to its mark;
+   staying put would do nothing once the puppet has converged. The code is unchanged and the docs
+   now say so.
 3. needs-verification at the desk: keying the cue on a Level Sequence in the editor and in a
    running show, and a real key press reaching the input component.

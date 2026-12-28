@@ -2,8 +2,9 @@
 
 using UnrealBuildTool;
 
-// Editor-only code: the AnimGraph node and asset tools (ADR 0002). Runtime modules never depend
-// on this module; Build/Scripts/check-runtime-editor-deps.py enforces it.
+// Editor UI: the asset types and the Puppet Session panel (ADR 0002). Type "Editor" in the .uplugin,
+// so it loads only in the editor; the AnimGraph node is in Open3DPuppetUncookedOnly (ADR 0014).
+// Runtime modules never depend on this module; Build/Scripts/check-runtime-editor-deps.py enforces it.
 [SupportedTargetTypes(TargetType.Editor)]
 public class Open3DPuppetEditor : ModuleRules
 {
@@ -11,10 +12,8 @@ public class Open3DPuppetEditor : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		// AnimGraph and BlueprintGraph: UAnimGraphNode_PuppetSolve and its UK2Node base, as the engine's
-		// LiveLinkGraphNode module does for the Live Link Pose node. AssetDefinition: how the Content
-		// Browser shows the plugin's asset types. Slate, PropertyEditor and WorkspaceMenuStructure: the
-		// Puppet Session panel.
+		// AssetDefinition: how the Content Browser shows the plugin's asset types. Slate, PropertyEditor
+		// and WorkspaceMenuStructure: the Puppet Session panel.
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
 			"AssetDefinition",
@@ -25,8 +24,6 @@ public class Open3DPuppetEditor : ModuleRules
 			"WorkspaceMenuStructure",
 			"CoreUObject",
 			"Engine",
-			"AnimGraph",
-			"BlueprintGraph",
 			"LiveLinkInterface",
 			"UnrealEd",
 			"Open3DPuppet"

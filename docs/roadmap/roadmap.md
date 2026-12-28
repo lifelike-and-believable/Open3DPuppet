@@ -25,6 +25,7 @@ Work packages (WPs) in the order they are planned. One WP per pull request, bran
 | WP-7 | Prop-driven module (Live Link Transform role) and a multi-performer sample | WP-1 | Done (#28) |
 | WP-8 | Setup assistant (finds chains, proposes modules), bone pickers bound to the target mesh, a session control panel | WP-1 | Done (#29, #30, #31, #33) |
 | WP-9 | Fab readiness as Open3DBroadcast: packaging script (`fab-package.py`), exclusion lists, icon | WP-1 | Done (#34) |
+| WP-9b | Fab readiness for 1.0: the graph node and the editor UI in separate modules (ADR 0014), the release descriptor, the 1.0 changelog section | WP-9 | In review |
 | WP-10 | Control Rig adapter module (ADR 0010) | WP-1 | Done (#35) |
 | WP-18 | Fan module: spreads a fan of sibling bones (the Eagle's tail feathers) from the bend of performer joints, averaged (the Eagle's elbows, so the tail opens as the wings spread); feathers from the middle outwards, spread angle, input range, smoothing; tests and a desk test step | WP-1 | Done (#42) |
 
@@ -42,6 +43,14 @@ are test meshes for now. The [desk test plan](../guides/desk-test-plan.md) has t
 1 to 8 for WP-2, WP-3, WP-7 and WP-8, parts 9 to 18 for each module with recorded motion, part 19
 live.
 
+- WP-9b: ADR 0014 sign-off; the first UE build and test run of the split; then, at the desk, an
+  animation Blueprint saved before it (the desk test plan's `ABP_PuppetTest`) opened, compiled and
+  run with `-game`, and the Fab zip installed into a clean project under
+  `Engine/Plugins/Marketplace`.
+- Before the 1.0 submission, from the maintainer: whether 1.0 is marked Beta, the Fab listing
+  (text, price tiers, media, category and tags) and the listing's address for the descriptor, a
+  sample with content (Fab asks code plugins for a `Content` folder, and the plugin has none), and
+  the live Fab technical requirements checked in a browser.
 - WP-10 at the desk: a Control Rig made in the Control Rig editor on a puppet's mesh, driven
   through the Control Rig module by a live performer (only a native rig built in code has been
   run through it): pick the rig in the module's details, set its variables, then drive it; profile the rig's

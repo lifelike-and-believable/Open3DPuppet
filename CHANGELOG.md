@@ -56,6 +56,10 @@ Until then changes collect under `## Unreleased`.
 
 ### Added
 
+- **User guide** in [`docs/user/`](docs/user/README.md): a quick start, capture system setup, running
+  a session, a page for each module, and troubleshooting. Written from the code; the steps have not
+  been followed in a running editor, and the capture systems' bone names have not been checked
+  against live streams.
 - **Fan module** (WP-18): the Eagle's tail fan opens as the wings spread. The bends of the
   listed `PerformerJoints` (both elbows by default) are averaged and remapped from `ClosedBend`
   (the fan at its reference pose) to `OpenBend` (fully open), with optional `SmoothingTime`.

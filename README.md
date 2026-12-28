@@ -12,6 +12,12 @@ Status: early development. See the [roadmap](docs/roadmap/roadmap.md).
 
 ## Documentation
 
+Using the plugin: start with the [user guide](docs/user/README.md) ([quick start](docs/user/quick-start.md),
+[capture systems](docs/user/capture-systems.md), [modules](docs/user/modules/README.md),
+[troubleshooting](docs/user/troubleshooting.md)).
+
+Working on the plugin:
+
 - [Design overview](docs/design/overview.md): concepts, the frame pipeline, the retargeting model and the module library.
 - [Authoring puppet modules](docs/guides/authoring-puppet-modules.md): how to add a module to the library.
 - [Architecture decisions](docs/adr/README.md).
@@ -24,7 +30,7 @@ Status: early development. See the [roadmap](docs/roadmap/roadmap.md).
 |---|---|
 | `ProjectSandbox/Plugins/Open3DPuppet/` | The plugin: `Open3DPuppet` (runtime), `Open3DPuppetControlRig` (runtime, the Control Rig adapter), `Open3DPuppetPhysics` (runtime, the engine physics hand-off), `Open3DPuppetEditor`, `Open3DPuppetTests`. |
 | `ProjectSandbox/` | Host project for development and tests. |
-| `docs/` | Design, ADRs, roadmap and guides. |
+| `docs/` | The user guide (`docs/user/`), design, ADRs, roadmap and developer guides. |
 | `Build/` | CI check scripts. |
 
 Coding agents: start with [`AGENTS.md`](AGENTS.md).

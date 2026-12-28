@@ -5,6 +5,7 @@
 #include "Containers/Array.h"
 #include "Containers/ArrayView.h"
 #include "Misc/CoreMiscDefines.h"
+#include "PuppetDropOut.h"
 #include "PuppetPerformerCalibration.h"
 #include "PuppetPerformerPose.h"
 #include "PuppetPose.h"
@@ -86,6 +87,18 @@ public:
 	/** Asks the slot's modules to re-centre on the next frame they run (a hand-off or a manual re-centre). */
 	void RequestRecentre(int32 Slot);
 
+	/** Sets what the slot does while its performer is lost (ADR 0013). Default: hold the last pose. */
+	void SetDropOut(int32 Slot, const FPuppetDropOutSettings& Settings);
+
+	/**
+	 * Says whether the slot's performer is sending. Call it before giving the slot the frame's
+	 * data: the first frame after a loss starts the blend from the held pose. Default true.
+	 */
+	void SetPerformerPresent(int32 Slot, bool bPresent);
+
+	/** True while a performer who has driven the slot is not sending. */
+	bool IsPerformerLost(int32 Slot) const;
+
 	/** Sets or clears a slot's calibration; its modules bind again. */
 	void SetCalibration(int32 Slot, const FPuppetPerformerCalibration& Calibration);
 	void ClearCalibration(int32 Slot);
@@ -118,6 +131,26 @@ private:
 		/** A re-centre waiting for the slot's modules to run. */
 		bool bRecentre = false;
 		bool bRecentreDelivered = false;
+		FPuppetDropOutSettings DropOut;
+		bool bPresent = true;
+		/** The performer was lost when the last frame was solved. */
+		bool bWasLost = false;
+		/** Seconds since the performer was lost. */
+		float LostTime = 0.0f;
+		/** How far the slot has fallen back to the animation, 0 to 1, before easing. */
+		float Fallback = 0.0f;
+		/** Blending from the held pose to a performer who is back; ReturnTime seconds in. */
+		bool bReturning = false;
+		float ReturnTime = 0.0f;
+		/** The Root module anchors the return (FPuppetSolveContext::bPerformerReturned), so the blend leaves the performer's place on the stage alone. */
+		bool bAnchorReturn = false;
+		/** Set for the one frame the performer is back. */
+		bool bReturned = false;
+		/** The performer's pose and source curves when they came back, and the blended pose. */
+		TArray<FTransform> HeldLocal;
+		TArray<float> HeldCurves;
+		TArray<FTransform> BlendedLocal;
+		TArray<float> BlendedCurves;
 		/** Neutral value per performer curve, from the calibration (ADR 0006). */
 		TArray<float> CurveNeutral;
 		/** The skeleton last rejected by SetPerformerSkeleton, so it is reported once. */
@@ -135,6 +168,14 @@ private:
 
 	void InvalidateSlot(int32 Slot);
 	void BindSlot(int32 Slot);
+	/** Starts the blend back to a performer who was lost. */
+	void BeginReturn(int32 Slot);
+	/** How far a return has got, 0 (the held pose) to 1 (the performer). */
+	static float GetReturnAlpha(const FSlot& State);
+	/** Moves each slot's fallback and return on by DeltaTime, for the next frame. */
+	void AdvanceDropOuts(float DeltaTime);
+	/** True when an enabled Root module runs on the slot and the slot owns the root. */
+	bool HasRootModule(int32 Slot) const;
 
 	FPuppetPose Puppet;
 	TArray<FSlot> Slots;

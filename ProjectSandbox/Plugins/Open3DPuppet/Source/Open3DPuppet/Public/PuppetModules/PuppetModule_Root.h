@@ -11,7 +11,8 @@
  * Drives the puppet's pelvis from the performer's pelvis: rotation by rotation delta, position by
  * the performer's movement since calibration, scaled by the puppet's size (design overview §4).
  * Runs first, on the root slot (ADR 0004). On the root slot it also owns the hand-off offset
- * (ADR 0008): it captures it at a hand-off or re-centre, then converges it on the performer.
+ * (ADR 0008): it captures it at a hand-off, a re-centre or a performer's return after dropping out
+ * (ADR 0013), then converges it on the performer.
  */
 UCLASS(meta = (DisplayName = "Root (Pelvis)"))
 class OPEN3DPUPPET_API UPuppetModule_Root : public UPuppetModule
@@ -40,8 +41,9 @@ public:
 	float HeightOffset = 0.0f;
 
 	/**
-	 * After a hand-off or a re-centre, the time in seconds over which the puppet moves from where the
-	 * animation left it to where the performer puts it (ADR 0008). 0 snaps to the performer at once.
+	 * After a hand-off, a re-centre or a performer's return, the time in seconds over which the puppet
+	 * moves from where it was left to where the performer puts it (ADR 0008). 0 snaps to the performer
+	 * at once.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hand-off", meta = (ClampMin = "0.0", Units = "s"))
 	float ConvergenceTime = 2.0f;

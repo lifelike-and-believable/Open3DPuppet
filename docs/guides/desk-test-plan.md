@@ -457,6 +457,21 @@ Puppet Session panel (part 8):
 - Face (Live Link Face): Eyes, and Curve to Bone and Curve Remap from ARKit curves (`jawOpen`,
   `eyeBlinkLeft`), with a curve-only slot (Basic role).
 - Gloves or the suit's fingers: Digits and the curl curves from live fingers.
+- **A performer drops out (WP-20).** With the performer driving, stop the stream, by switching the
+  suit off or by clearing the subject's tick box in the Live Link window.
+  1. Cast entry **Drop Out** `Hold Last Pose` (the default). **Expect:** the puppet holds its pose;
+     after half a second the Puppet Session panel reads **Performer lost** and the Output Log has one
+     `performer lost` warning.
+  2. The performer walks a few metres, turns round and takes another pose; start the stream again.
+     **Expect:** the pose blends over **Drop Out Blend Time**, the puppet stays where it was, facing
+     the same way, and drifts to the performer's place only as they move. The log has `performer
+     back`.
+  3. **Drop Out** `Blend To Animation`, with `MM_Idle` in the node's **Source** pin. **Expect:** the
+     pose holds for a second, then blends to the idle; on the performer's return the puppet carries
+     on from the idle's place.
+  4. Repeat 1 with the stream stopped for less than half a second. **Expect:** no report, and a small
+     snap at most. If it shows, lower Live Link's **Time Without Frame to be Considered as Invalid**
+     and note the value.
 
 ## 20. Recording results
 

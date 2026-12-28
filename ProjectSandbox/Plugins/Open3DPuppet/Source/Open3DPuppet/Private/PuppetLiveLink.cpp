@@ -23,6 +23,12 @@ namespace PuppetLiveLink
 		return &ModularFeatures.GetModularFeature<ILiveLinkClient>(ILiveLinkClient::ModularFeatureName);
 	}
 
+	bool IsSending(const ILiveLinkClient& Client, const FLiveLinkSubjectName& Subject)
+	{
+		const ELiveLinkSubjectState State = Client.GetSubjectState(Subject);
+		return State == ELiveLinkSubjectState::Connected || State == ELiveLinkSubjectState::Paused;
+	}
+
 	bool EvaluateSubject(ILiveLinkClient& Client, const FLiveLinkSubjectName& Subject, FLiveLinkSubjectFrameData& OutFrame, FSubjectData& OutData)
 	{
 		OutData = FSubjectData();

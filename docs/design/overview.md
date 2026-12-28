@@ -298,9 +298,11 @@ skeletons, then pass to the performer.
 - **Control blend per slot.** From 0, the input pose (the clip), to 1, the performer. It scales
   the weights of the slot's modules, so the body can take over before the tail.
 - **Transitions.** `UPuppetPerformanceComponent` moves a slot's blend over a duration with an
-  easing curve, towards the performer or back to the animation. Triggers call it: a Sequencer cue,
-  an operator's button, or a performer gesture (a held pose, a mark on the stage, a curve over a
-  threshold). The show's choice is still open, so all three are planned.
+  easing curve, towards the performer or back to the animation. Triggers call it: a cue keyed in
+  Sequencer (`UPuppetHandoffCueComponent`) and an operator's input action
+  (`UPuppetHandoffInputComponent`), both in the [guide](../guides/hand-off-triggers.md) and
+  [ADR 0012](../adr/0012-hand-off-triggers.md); a performer gesture (a held pose, a mark on the
+  stage, a curve over a threshold) is planned for later.
 - **Anchoring, then converging.** At a hand-off to the performer, the creature starts from where
   the clip left it, facing the same way, so nothing snaps. The offset to the performer's own stage
   position then blends out over a convergence time, by default only while the performer moves, so

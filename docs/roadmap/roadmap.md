@@ -17,7 +17,7 @@ Work packages (WPs) in the order they are planned. One WP per pull request, bran
 | WP-15 | Engine physics hand-off (ADR 0007, Tier 2; ADR 0011): `Open3DPuppetPhysics` module, Physics Region module, Rigid Body With Control parameters from curves, setup guide | WP-11 | Done (#36) |
 | WP-6 | Wing module (Eagle) | WP-12 | Done (#20) |
 | WP-16 | Hand-offs (ADR 0008): control blend per slot, `UPuppetPerformanceComponent` transitions with easing, root anchoring that converges on the performer's position (by time, while moving), manual re-centre | WP-1 | Done (#9) |
-| WP-17 | Hand-off triggers: Sequencer cue, operator input (input action, Remote Control), performer gesture | WP-16 | Planned |
+| WP-17 | Hand-off triggers (ADR 0012): Sequencer cue and input action, for 1.0; Remote Control and performer gesture later | WP-16 | Sequencer cue and input action written, not yet built or tested; the rest planned |
 | WP-3 | Performer clips as a cast source (ADR 0008): AnimSequence playback (rate, loop, start, time pin), calibration from a frame, re-solving a recorded take. Not needed for the show's entrances, which are creature clips | WP-1 | Done (#21) |
 | WP-M1 | Wolf: puppet asset, profiles and calibration for the show's capture setup, run-in entrance (a clip authored on the Wolf) and hand-off; live session at the desk | WP-4, WP-5, WP-12, WP-13, WP-15, WP-16 | Planned |
 | WP-M2 | Eagle: puppet asset, profiles and calibration, fly-in entrance (a clip authored on the Eagle) and hand-off; live session at the desk | WP-5, WP-6, WP-12, WP-13, WP-15, WP-16 | Planned |
@@ -85,6 +85,9 @@ live.
 - ADR 0007 question 1: which regions of the Wolf and the Eagle are physical in the show. The
   Eagle's physics asset is not symmetric between the wings (setup guide §4).
 - ADR 0008: which hand-off triggers the show uses (question 1).
+- WP-17 at the desk: a hand-off keyed on a Level Sequence, scrubbed in the editor and played, and
+  one from a key press in Play ([desk test plan](../guides/desk-test-plan.md) part 11, steps 7 and
+  8).
 - WP-2, WP-3, WP-7 and WP-8 at the desk: step by step in the [desk test plan](../guides/desk-test-plan.md);
   for WP-8, the bone pickers, Propose Modules on the mannequin and the Wolf, and the Puppet
   Session panel during a live session (calibrate, hand off, tune a module without the puppet

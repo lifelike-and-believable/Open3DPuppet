@@ -27,7 +27,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Puppet|Performance")
 	TArray<FName> SlotsStartingOnAnimation;
 
-	/** Hands the slot to the performer over Duration seconds. The puppet re-centres where the animation left it, then converges on the performer. */
+	/** Hands the slot to the performer over Duration seconds. From the animation (control blend 0) the puppet re-centres where the animation left it, then converges on the performer; from any other blend it carries on as it is. */
 	UFUNCTION(BlueprintCallable, Category = "Puppet|Performance")
 	void TransitionToPerformer(FName Slot, float Duration = 1.0f, EPuppetEasing Easing = EPuppetEasing::EaseInOut);
 
@@ -46,6 +46,10 @@ public:
 	/** True while the slot is transitioning. */
 	UFUNCTION(BlueprintPure, Category = "Puppet|Performance")
 	bool IsTransitioning(FName Slot) const;
+
+	/** True when the performer has the slot, or a transition is handing it to them. */
+	UFUNCTION(BlueprintPure, Category = "Puppet|Performance")
+	bool IsPerformerInControl(FName Slot) const;
 
 	/** Re-centres the slot's performer on where the puppet is now, then converges on the performer as after a hand-off. */
 	UFUNCTION(BlueprintCallable, Category = "Puppet|Performance")

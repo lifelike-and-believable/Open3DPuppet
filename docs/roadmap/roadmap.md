@@ -43,8 +43,8 @@ are test meshes for now. The [desk test plan](../guides/desk-test-plan.md) has t
 1 to 8 for WP-2, WP-3, WP-7 and WP-8, parts 9 to 18 for each module with recorded motion, part 19
 live.
 
-- ADR 0013 sign-off (WP-20), above all its default: a slot holds the last pose when its performer
-  drops out, and blending to the animation is opt-in.
+- ADR 0013 sign-off (WP-20). Its default is confirmed (maintainer, 2026-12-28): a slot holds the last
+  pose when its performer drops out, and blending to the animation is opt-in.
 - WP-20 at the desk: a live performer's stream stopped and restarted
   ([desk test plan](../guides/desk-test-plan.md) part 19): tune the default hold and blend times.
 - WP-10 at the desk: a Control Rig made in the Control Rig editor on a puppet's mesh, driven

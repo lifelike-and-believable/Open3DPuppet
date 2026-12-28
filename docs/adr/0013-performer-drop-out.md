@@ -1,6 +1,6 @@
 # 0013: Performer drop-out
 
-- **Status:** Proposed (pending maintainer sign-off)
+- **Status:** Proposed (the default is confirmed, maintainer 2026-12-28; the rest is pending maintainer sign-off)
 - **Date:** 2026-12-28
 - **Related:** [ADR 0004](0004-multiple-performers.md) (its open question 1), [ADR 0008](0008-animation-sources-and-handoffs.md) (hand-offs and the offset), [ADR 0002](0002-puppet-module-architecture.md) (the solve context), WP-20
 
@@ -66,7 +66,7 @@ What ADR 0004 asked about: the body's performer takes over the tail.
    gains **Drop Out** (`Hold Last Pose` or `Blend To Animation`), **Drop Out Hold Time** (1 s, used by
    option B) and **Drop Out Blend Time** (1 s). They apply to Live Link subjects only; a clip does not
    drop out. Option A is the default because option B is only safe once somebody has connected an
-   animation. **This default is the maintainer's to change.**
+   animation. The maintainer confirmed this default on 2026-12-28.
 2. **Live Link says who is lost.** The node reads each subject's state on the game thread in
    `PreUpdate`. `Connected` and `Paused` count as sending: a paused subject was stopped on purpose.
    A slot is lost only if its performer has driven it before.
@@ -106,6 +106,7 @@ the frame the performer is back. Only the Root module reads it. Other modules ne
 ## Open questions for the maintainer
 
 1. Is `Hold Last Pose` the right default, rather than `Blend To Animation`?
+   **Answered (maintainer, 2026-12-28): yes.**
 2. Are 1 second of hold and 1 second of blend right on stage? To be tuned at the desk.
 3. Should losing a performer also raise a Blueprint event, so that a show can cue a light or an
    understudy? Not built; the Puppet Performance Component would be its place.

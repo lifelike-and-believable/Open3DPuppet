@@ -16,7 +16,7 @@ them all. The source checks run on every PR and push to `develop` and `main`, on
 | Job | Script | What it checks |
 |---|---|---|
 | Copyright headers | `Scripts/check-copyright-headers.py` | Every first-party `.h`, `.cpp` and `.cs` under the plugin's `Source/` starts with the copyright line (rule OP-002). Exceptions need an entry with a reason in `Build/copyright-allowlist.txt`. |
-| Runtime modules free of editor code | `Scripts/check-runtime-editor-deps.py` | Runtime modules name no editor-only module in their `Build.cs` and include no editor-only header (ADR 0002). |
+| Runtime modules free of editor code | `Scripts/check-runtime-editor-deps.py` | Runtime modules name no editor-only module in their `Build.cs` and include no editor-only header (ADR 0002). `UncookedOnly` modules name no editor UI module, and `Editor` modules declare no graph node (ADR 0014). |
 | Markdown links resolve | `Scripts/check-markdown-links.py` | Relative links and `#anchors` in every tracked Markdown file resolve. |
 | Fab source zip | `Scripts/fab-package.py` | Builds the Fab source zip and checks it (see [Fab source package](#fab-source-package)); uploads it as `Open3DPuppet-Fab-Source-<sha>`. Runs on drafts too. |
 
@@ -73,9 +73,9 @@ The Fab listing gets a source-only zip, made as Open3DBroadcast makes its own (r
     - a Markdown file other than a root `README.md`, `USER_GUIDE.md` or
       `THIRD_PARTY_LICENSES.md`, or one under a `ThirdParty/` folder;
     - a missing `Resources/Icon128.png`, `Config/FilterPlugin.ini` or `LICENSE`;
-    - a top-level file or folder outside `Binaries`, `Config`, `Content`, `Resources`, `Shaders`
-      and `Source` that `Config/FilterPlugin.ini` does not list, since BuildPlugin would leave it
-      out.
+    - a file outside `Binaries`, `Content`, `Resources`, `Shaders` and `Source` that
+      `Config/FilterPlugin.ini` does not list, since BuildPlugin would leave it out. That
+      includes the plugin's other files in `Config/`.
   - **Checks on the tracked tree.** Before any exclusion, so that neither a rule nor an excluded
     module hides a problem, it fails on any of these anywhere under the plugin:
     - a tracked `.pdb`, `.py`, `.pyc`, `.exe` or `.msi`;

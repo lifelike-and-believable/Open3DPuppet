@@ -19,6 +19,7 @@ from it. ADRs need maintainer sign-off before coding work that depends on them i
 | [0009](0009-derived-finger-curl-curves.md) | Derived finger-curl curves | Accepted |
 | [0010](0010-control-rig-adapter.md) | Control Rig adapter | Accepted |
 | [0011](0011-physics-module-in-the-plugin.md) | The physics module ships in the plugin | Accepted |
+| [0014](0014-editor-module-split.md) | The graph node and the editor UI in separate modules | Proposed |
 
 ## Answers to open questions
 

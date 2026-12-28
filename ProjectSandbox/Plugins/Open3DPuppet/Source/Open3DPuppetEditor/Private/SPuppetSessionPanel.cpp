@@ -345,7 +345,7 @@ TSharedRef<SWidget> SPuppetSessionPanel::MakeSlotRow(int32 PuppetIndex, int32 Sl
 		[this, Performance, Slot]() { if (Performance.IsValid()) { Performance->TransitionToPerformer(Slot, TransitionDuration); } })];
 	Row->AddSlot().AutoWidth().Padding(2.0f, 0.0f)[Button(LOCTEXT("ToAnimation", "To animation"), LOCTEXT("ToAnimationTip", "Hand the slot back to the animation over the transition duration."),
 		[this, Performance, Slot]() { if (Performance.IsValid()) { Performance->TransitionToAnimation(Slot, TransitionDuration); } })];
-	Row->AddSlot().AutoWidth().Padding(2.0f, 0.0f)[Button(LOCTEXT("Recentre", "Re-centre"), LOCTEXT("RecentreTip", "Keep the puppet where it is and converge on the performer from here."),
+	Row->AddSlot().AutoWidth().Padding(2.0f, 0.0f)[Button(LOCTEXT("Recentre", "Re-centre"), LOCTEXT("RecentreTip", "Line the performer up with where the animation has the puppet now, then converge on the performer, as after a hand-off. While the performer has the puppet, it moves to the animation's position."),
 		[Performance, Slot]() { if (Performance.IsValid()) { Performance->Recentre(Slot); } })];
 	return Row;
 }

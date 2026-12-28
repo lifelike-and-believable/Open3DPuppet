@@ -72,6 +72,20 @@ TArray<FName> UPuppetPerformerProfile::GetSourceBoneOptions() const
 	return Names;
 }
 
+#if WITH_EDITOR
+void UPuppetPerformerProfile::PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent)
+{
+	Super::PostEditChangeProperty(PropertyChangedEvent);
+	// The Auto-Map fields change nothing until a mapping runs; an event without a property can be any change.
+	const FName Member = PropertyChangedEvent.GetMemberPropertyName();
+	if (Member.IsNone() || Member == GET_MEMBER_NAME_CHECKED(UPuppetPerformerProfile, CanonicalToSource)
+		|| Member == GET_MEMBER_NAME_CHECKED(UPuppetPerformerProfile, CurveCanonicalToSource))
+	{
+		MarkChanged();
+	}
+}
+#endif
+
 bool UPuppetPerformerProfile::MapBones(TConstArrayView<FName> SourceBones, TConstArrayView<int32> SourceParents, TConstArrayView<FPuppetNamingScheme> Schemes)
 {
 	const PuppetNaming::FMatch Match = PuppetNaming::Match(SourceBones, SourceParents, Schemes);
@@ -84,6 +98,7 @@ bool UPuppetPerformerProfile::MapBones(TConstArrayView<FName> SourceBones, TCons
 
 	Modify();
 	CanonicalToSource = Match.CanonicalToSource;
+	MarkChanged();
 	TArray<FString> Names;
 	for (const int32 Scheme : Match.Equivalent)
 	{

@@ -51,7 +51,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Puppet|Performance")
 	bool IsPerformerInControl(FName Slot) const;
 
-	/** Re-centres the slot's performer on where the puppet is now, then converges on the performer as after a hand-off. */
+	/**
+	 * Takes a hand-off's offset again: lines the performer up with where the animation (the input
+	 * pose) has the puppet now, then converges on the performer. A puppet under full performer
+	 * control therefore moves to the animation's position.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Puppet|Performance")
 	void Recentre(FName Slot);
 

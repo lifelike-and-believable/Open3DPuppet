@@ -68,10 +68,12 @@ as `PuppetParentCurrent * PuppetParentRest^-1 * Delta * PuppetRest`), `GetJointP
 `GetJointTranslation(joint)` (position, and change in position since calibration), and
 `GetCurve(curve)` and `GetCurveDelta(curve)` (a curve's value, and its change from the performer's
 neutral value). Use them rather than reading `Performer` and `Calibration` directly, so that
-alignment, the hand-off offset and neutral values are applied the same way everywhere. The
-offset's turn is part of `GetJointDelta`; to scale a performer's rotation, scale it without the
-turn: `Turn * PuppetRetarget::ScaleRotation(Turn.Inverse() * Delta, Amount)`, with
-`Turn = Context.HandoffOffset.GetRotation()`.
+alignment, the hand-off offset and neutral values are applied the same way everywhere.
+`GetJointDelta` carries the turn of everything above the joint: the performer's body and the
+hand-off offset. To scale a performer's rotation, scale it relative to what the joint hangs from,
+or the body's turn is scaled too: `Base * PuppetRetarget::ScaleRotation(Base.Inverse() * Delta,
+Amount)`, with `Base = Context.GetJointDelta(parent)`, or `Context.HandoffOffset.GetRotation()`
+for a joint without a parent.
 
 ### Rules
 
@@ -96,8 +98,8 @@ turn: `Turn * PuppetRetarget::ScaleRotation(Turn.Inverse() * Delta, Amount)`, wi
    (`Performer` for performer joints, `Puppet` for puppet bones, `Retarget` for retargeting
    controls), a tooltip comment, and `ClampMin`/`ClampMax` where a range makes sense. The solver
    reads them every frame, so edits are live. A number set in place (a weight, a gain, a
-   stiffness) changes nothing else, so it can be tuned during a session; editing a name, vector,
-   enum, flag or list re-binds the puppet (`PuppetEditing::IsLiveEdit`), which resets its
+   stiffness) changes nothing else, so it can be tuned during a session; editing a name, vector
+   (one component too), enum, flag or list re-binds the puppet (`PuppetEditing::IsLiveEdit`), which resets its
    hand-off offset and dynamics. A number the solver reads only in `Bind` would therefore not
    update: read numbers in `Solve`. Give every
    bone or joint name a picker: `meta = (GetOptions = "GetPuppetBoneOptions")` for a puppet bone
@@ -189,8 +191,9 @@ namespace PuppetModuleSingleBone
 
 		virtual void Solve(FPuppetSolveContext& Context) override
 		{
-			const FQuat Turn = Context.HandoffOffset.GetRotation();
-			const FQuat Delta = Turn * PuppetRetarget::ScaleRotation(Turn.Inverse() * Context.GetJointDelta(Joint), Settings.Amplification);
+			const int32 Parent = Context.Performer.GetParents()[Joint];
+			const FQuat Base = Parent == INDEX_NONE ? Context.HandoffOffset.GetRotation() : Context.GetJointDelta(Parent);
+			const FQuat Delta = Base * PuppetRetarget::ScaleRotation(Base.Inverse() * Context.GetJointDelta(Joint), Settings.Amplification);
 			const FQuat Target = Settings.Offset.Quaternion() * Delta * Context.Puppet.GetReferenceComponent(Bone).GetRotation();
 			const FQuat Original = Context.Puppet.GetComponent(Bone).GetRotation();
 			Context.Puppet.SetComponentRotation(Bone, FQuat::Slerp(Original, Target.GetNormalized(), Context.Weight));

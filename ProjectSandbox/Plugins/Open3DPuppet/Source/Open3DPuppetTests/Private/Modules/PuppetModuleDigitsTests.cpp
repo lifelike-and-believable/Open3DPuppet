@@ -30,6 +30,19 @@ namespace PuppetDigitsTests
 		Puppet.Drive(0, Performer);
 		Puppet.Solve();
 	}
+
+	/** The biped with a three-bone toe and a one-bone toe under hand_l, both pointing forward (+X). */
+	TArray<PuppetTests::FBone> ForwardToes()
+	{
+		TArray<PuppetTests::FBone> Bones = PuppetTests::Biped();
+		Bones.Append({
+			{ TEXT("toe_01"), TEXT("hand_l"), FVector(4, 0, 0) },
+			{ TEXT("toe_02"), TEXT("toe_01"), FVector(2, 0, 0) },
+			{ TEXT("toe_03"), TEXT("toe_02"), FVector(2, 0, 0) },
+			{ TEXT("claw"), TEXT("hand_l"), FVector(6, 0, 0) },
+		});
+		return Bones;
+	}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuppetDigitsRestTest, "Open3DPuppet.Modules.Digits.RestMapsToReference", OPEN3DPUPPET_TEST_FLAGS)
@@ -140,6 +153,36 @@ bool FPuppetDigitsResampleTest::RunTest(const FString& Parameters)
 	PuppetTests::TestRotation(*this, TEXT("digit_02"), Puppet.Component(TEXT("digit_02")).GetRotation(), PuppetTests::Rotation(FVector::XAxisVector, 45.0));
 	PuppetTests::TestRotation(*this, TEXT("digit_03"), Puppet.Component(TEXT("digit_03")).GetRotation(), PuppetTests::Rotation(FVector::XAxisVector, 60.0));
 	PuppetTests::TestRotation(*this, TEXT("digit_05"), Puppet.Component(TEXT("digit_05")).GetRotation(), PuppetTests::Rotation(FVector::XAxisVector, 90.0));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuppetDigitsDirectionTest, "Open3DPuppet.Modules.Digits.CurlFollowsTheDigitsDirection", OPEN3DPUPPET_TEST_FLAGS)
+bool FPuppetDigitsDirectionTest::RunTest(const FString& Parameters)
+{
+	// Fingers point to the side (+Y) in a T-pose, toes forward (+X). A finger that curls down turns
+	// about -X; the toe has to curl down too, about +Y, not roll about its own length.
+	PuppetTests::FPuppet Puppet(PuppetDigitsTests::ForwardToes());
+	UPuppetModule_Digits& Digits = Puppet.Add<UPuppetModule_Digits>();
+	Digits.Digits.Reset();
+	const TCHAR* const Toes[2][2] = { { TEXT("toe_01"), TEXT("toe_03") }, { TEXT("claw"), TEXT("claw") } };
+	for (const TCHAR* const (&Toe)[2] : Toes)
+	{
+		FPuppetDigit& Digit = Digits.Digits.AddDefaulted_GetRef();
+		Digit.PerformerStart = TEXT("index_01_l");
+		Digit.PerformerEnd = TEXT("index_03_l");
+		Digit.PuppetStart = Toe[0];
+		Digit.PuppetEnd = Toe[1];
+	}
+	PuppetDigitsTests::SolveWithIndex(Puppet, PuppetTests::Rotation(FVector::XAxisVector, -30.0));
+	const FQuat Down = PuppetTests::Rotation(FVector::YAxisVector, 30.0);
+	PuppetTests::TestRotation(*this, TEXT("toe_01"), Puppet.Component(TEXT("toe_01")).GetRotation(), Down);
+	PuppetTests::TestRotation(*this, TEXT("toe_03"), Puppet.Component(TEXT("toe_03")).GetRotation(), Down);
+	PuppetTests::TestRotation(*this, TEXT("claw, a toe of one bone"), Puppet.Component(TEXT("claw")).GetRotation(), Down);
+
+	// Spread is a turn about the spread axis whichever way the digit points.
+	const FQuat Spread = PuppetTests::Rotation(FVector::ZAxisVector, 10.0);
+	PuppetDigitsTests::SolveWithIndex(Puppet, Spread);
+	PuppetTests::TestRotation(*this, TEXT("toe_01, spread"), Puppet.Component(TEXT("toe_01")).GetRotation(), Spread);
 	return true;
 }
 

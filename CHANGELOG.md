@@ -70,6 +70,25 @@ The rest of this section is the full record, by work package.
   `FPuppetControlRigInput` both became `unreal.PuppetControlRigInput`, so one was not exposed. The
   enum is now `unreal.PuppetControlRigInputKind`. 1 new test (197) checks every enum and struct in
   the plugin.
+- **Seven problems found while writing the user guide** (2026-12-28). 6 new tests (214).
+  - **Eyes, left and right with Curves:** the eyes looked right when the performer looked left. The
+    default `YawAxis` is now down (0, 0, -1): in Unreal a positive turn about up goes right. A
+    puppet that set the axis itself keeps its value.
+  - **Eyes with Bones on a character that does not face +X:** looking up and down did nothing on a
+    character that faces +Y, like most. The gaze is now read in each puppet eye's own axes. Parallel
+    yaw and pitch axes are reported, and the module does not run.
+  - **Digits onto digits that point another way:** a finger's curl made a toe that points forward
+    roll about its own length. Curls are now turned about `SpreadAxis` from the finger's direction
+    at rest to the digit's.
+  - **Chain `Amplification`** scaled the body's turn with the bend, so an amplified spine turned
+    away from the pelvis. It now scales the bend relative to the pelvis (or whatever the chain hangs
+    from); 0 keeps the chain straight on it.
+  - **Performer profile edits** reach a running puppet, as does choosing another profile in the
+    cast. Before, the names were looked up once per performer skeleton.
+  - **One component of a vector setting** (Pole Direction, Spread Axis, the eye axes) binds the
+    puppet again, as the whole vector does.
+  - **Re-centre's tooltip** said the puppet stays where it is; it moves to the animation's position
+    (ADR 0008), and the texts now say so. The behaviour is unchanged.
 
 ### Added
 

@@ -11,6 +11,27 @@
 
 namespace PuppetModuleDigits
 {
+	/** Which way a chain points: from its first bone to its last, or from its parent for a chain of one bone. */
+	FVector ChainDirection(TConstArrayView<FVector> Positions, const FVector& ParentPosition)
+	{
+		return Positions.Num() > 1 ? Positions.Last() - Positions[0] : Positions[0] - ParentPosition;
+	}
+
+	/** The turn about Axis from one direction's heading to another's; none when either is within 20 degrees of Axis and has no clear heading. */
+	FQuat HeadingTurn(const FVector& From, const FVector& To, const FVector& Axis)
+	{
+		constexpr double MinAcross = 0.34;
+		const FVector FromUnit = From.GetSafeNormal();
+		const FVector ToUnit = To.GetSafeNormal();
+		const FVector FromAcross = FromUnit - Axis * (FromUnit | Axis);
+		const FVector ToAcross = ToUnit - Axis * (ToUnit | Axis);
+		if (FromAcross.Size() < MinAcross || ToAcross.Size() < MinAcross)
+		{
+			return FQuat::Identity;
+		}
+		return FQuat(Axis, FMath::Atan2((FromAcross ^ ToAcross) | Axis, FromAcross | ToAcross));
+	}
+
 	class FSolver : public TPuppetModuleSolver<UPuppetModule_Digits>
 	{
 	public:
@@ -30,6 +51,7 @@ namespace PuppetModuleDigits
 				return false;
 			}
 
+			const FQuat Alignment = Context.Calibration.Alignment.Quaternion();
 			Digits.SetNum(Settings.Digits.Num());
 			TArray<FVector> Positions;
 			for (int32 Index = 0; Index < Digits.Num(); ++Index)
@@ -56,6 +78,9 @@ namespace PuppetModuleDigits
 					Positions.Add(Context.Calibration.RestComponent[Joint].GetTranslation());
 				}
 				PuppetRetarget::ChainPositions(Positions, Digit.PerformerPositions);
+				const int32 PerformerBase = Context.Performer.GetParents()[Digit.PerformerChain[0]];
+				const FVector Finger = Alignment.RotateVector(ChainDirection(Positions,
+					PerformerBase == INDEX_NONE ? Positions[0] : Context.Calibration.RestComponent[PerformerBase].GetTranslation()));
 
 				Positions.Reset();
 				for (const int32 Bone : Digit.PuppetChain)
@@ -63,6 +88,8 @@ namespace PuppetModuleDigits
 					Positions.Add(Context.Puppet.GetReferenceComponent(Bone).GetTranslation());
 				}
 				PuppetRetarget::ChainPositions(Positions, Digit.PuppetPositions);
+				Digit.FingerToDigit = HeadingTurn(Finger, ChainDirection(Positions,
+					Digit.PuppetBase == INDEX_NONE ? Positions[0] : Context.Puppet.GetReferenceComponent(Digit.PuppetBase).GetTranslation()), SpreadAxis);
 
 				Digit.Bends.SetNum(Digit.PerformerChain.Num());
 				Digit.Original.SetNum(Digit.PuppetChain.Num());
@@ -92,7 +119,9 @@ namespace PuppetModuleDigits
 			TArray<float> PuppetPositions;
 			/** The puppet digit's parent (the hand or paw), or INDEX_NONE. */
 			int32 PuppetBase = INDEX_NONE;
-			/** Each finger joint's bend relative to the finger's parent: the parent-relative deltas of the joints up to it, composed. */
+			/** The turn about the spread axis from the finger's heading at rest to the digit's, so a toe that points forward curls about its own side axis. */
+			FQuat FingerToDigit = FQuat::Identity;
+			/** Each finger joint's bend relative to the finger's parent: the parent-relative deltas of the joints up to it, composed, then turned to the digit. */
 			TArray<FQuat> Bends;
 			TArray<FQuat> Original;
 		};
@@ -112,7 +141,7 @@ namespace PuppetModuleDigits
 					Delta = PuppetRetarget::ScaleRotation(Curl, Mapping.CurlGain) * PuppetRetarget::ScaleRotation(Spread, Mapping.SpreadGain);
 				}
 				Bend = (Bend * Delta).GetNormalized();
-				Digit.Bends[Index] = Bend;
+				Digit.Bends[Index] = Digit.FingerToDigit * Bend * Digit.FingerToDigit.Inverse();
 			}
 
 			// The base moves with whatever module placed the hand or paw; the digit bends under it.

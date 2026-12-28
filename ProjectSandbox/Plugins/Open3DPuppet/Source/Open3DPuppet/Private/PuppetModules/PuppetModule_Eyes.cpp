@@ -68,6 +68,19 @@ namespace PuppetModuleEyes
 						OutError = FString::Printf(TEXT("the performer has no joint '%s'"), *PerformerEyes[Eye].ToString());
 						return false;
 					}
+
+					const FQuat Reference = Context.Puppet.GetReferenceComponent(Bones[Eye]).GetRotation();
+					const FVector Yaw = Reference.RotateVector(YawAxis);
+					const FVector Pitch = Reference.RotateVector(PitchAxis);
+					FGazeFrame& Frame = Frames[Eye];
+					Frame.Forward = (Yaw ^ Pitch).GetSafeNormal();
+					if (Frame.Forward.IsZero())
+					{
+						OutError = TEXT("the yaw and pitch axes are parallel");
+						return false;
+					}
+					Frame.YawSide = Yaw ^ Frame.Forward;
+					Frame.PitchSide = Pitch ^ Frame.Forward;
 				}
 			}
 			return true;
@@ -75,7 +88,7 @@ namespace PuppetModuleEyes
 
 		virtual void Solve(FPuppetSolveContext& Context) override
 		{
-			// Degrees per eye, left then right: positive yaw looks to the left, positive pitch up.
+			// Degrees per eye, left then right, about the eye bone's Yaw Axis and Pitch Axis.
 			double Yaw[2];
 			double Pitch[2];
 			if (Input == EPuppetEyeInput::Curves)
@@ -92,10 +105,13 @@ namespace PuppetModuleEyes
 				const double MaxPitch = Settings.MaxPitch;
 				for (int32 Eye = 0; Eye < 2; ++Eye)
 				{
-					// Where the performer's eye now looks, from where it looked at calibration, relative to the head.
-					const FVector Gaze = Context.GetJointDeltaInParent(Joints[Eye]).RotateVector(FVector::XAxisVector);
-					Yaw[Eye] = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Gaze.Y, Gaze.X)), -MaxYaw, MaxYaw);
-					Pitch[Eye] = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Gaze.Z, Gaze.Size2D())), -MaxPitch, MaxPitch);
+					// Where the performer's eye has turned the puppet eye's gaze line since calibration, relative to the head.
+					const FGazeFrame& Frame = Frames[Eye];
+					const FVector Gaze = Context.GetJointDeltaInParent(Joints[Eye]).RotateVector(Frame.Forward);
+					const double Ahead = Gaze | Frame.Forward;
+					const double Side = Gaze | Frame.YawSide;
+					Yaw[Eye] = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Side, Ahead)), -MaxYaw, MaxYaw);
+					Pitch[Eye] = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(Gaze | Frame.PitchSide, FMath::Sqrt(Side * Side + Ahead * Ahead))), -MaxPitch, MaxPitch);
 				}
 			}
 
@@ -111,6 +127,17 @@ namespace PuppetModuleEyes
 		}
 
 	private:
+		/**
+		 * The puppet eye's gaze line at rest and the directions its positive yaw and pitch turn it
+		 * towards, in component space, so the gaze reads the same whichever way the puppet faces.
+		 */
+		struct FGazeFrame
+		{
+			FVector Forward = FVector::ZeroVector;
+			FVector YawSide = FVector::ZeroVector;
+			FVector PitchSide = FVector::ZeroVector;
+		};
+
 		/** One direction's curve minus the opposite one's, from neutral, within -1 to 1. */
 		double Look(const FPuppetSolveContext& Context, EGazeCurve Towards, EGazeCurve Away) const
 		{
@@ -121,8 +148,9 @@ namespace PuppetModuleEyes
 		int32 Bones[2] = { INDEX_NONE, INDEX_NONE };
 		FTransform References[2];
 		int32 Joints[2] = { INDEX_NONE, INDEX_NONE };
+		FGazeFrame Frames[2];
 		int32 Curves[NumGazeCurves] = {};
-		FVector YawAxis = FVector::UpVector;
+		FVector YawAxis = FVector::DownVector;
 		FVector PitchAxis = FVector(0.0, -1.0, 0.0);
 	};
 }

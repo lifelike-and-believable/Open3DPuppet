@@ -18,8 +18,9 @@ enum class EPuppetEyeInput : uint8
 
 /**
  * Turns the puppet's eyes from the performer's gaze (ADR 0006), as a yaw and a pitch per eye with
- * range limits for the creature. Positive yaw looks to the puppet's left and positive pitch up,
- * about the eye bones' own Yaw Axis and Pitch Axis from their reference rotation.
+ * range limits for the creature, about the eye bones' own Yaw Axis and Pitch Axis from their
+ * reference rotation. With Curves, a positive turn about Yaw Axis has to look to the puppet's left
+ * and one about Pitch Axis up; Bones reads the direction from the performer's eyes instead.
  */
 UCLASS(meta = (DisplayName = "Eyes"))
 class OPEN3DPUPPET_API UPuppetModule_Eyes : public UPuppetModule
@@ -47,9 +48,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Puppet", meta = (GetOptions = "GetPuppetBoneOptions"))
 	FName PuppetRightEye = TEXT("eye_r");
 
-	/** The eye bones' axis for looking left and right, in their own space. */
+	/**
+	 * The eye bones' axis for looking left and right, in their own space; positive turns look left.
+	 * That is down for a bone whose Z points up: in Unreal a positive turn about up goes right.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Puppet")
-	FVector YawAxis = FVector::UpVector;
+	FVector YawAxis = FVector::DownVector;
 
 	/** The eye bones' axis for looking up and down, in their own space; positive turns look up. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Puppet")

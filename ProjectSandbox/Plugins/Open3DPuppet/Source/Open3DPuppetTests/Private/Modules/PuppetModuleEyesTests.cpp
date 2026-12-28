@@ -3,7 +3,7 @@
 // UPuppetModule_Eyes: the performer's gaze, from ARKit eye-look curves or eye joints, onto the
 // puppet's eyes with range limits and convergence (ADR 0006). The Face fixture's eyes sit under
 // the head at identity rest rotations and face +X, so the default axes apply: looking left is a
-// turn about +Z, looking up a turn about -Y.
+// turn about -Z (a positive yaw goes right in Unreal), looking up a turn about -Y.
 
 #include "PuppetTestHarness.h"
 
@@ -53,8 +53,8 @@ bool FPuppetEyesLookLeftTest::RunTest(const FString& Parameters)
 		Face.SetCurve(TEXT("eyeLookOutLeft"), 1.0f);
 		Face.SetCurve(TEXT("eyeLookInRight"), 1.0f);
 	});
-	PuppetTests::TestRotation(*this, TEXT("eye_l"), Puppet.Component(TEXT("eye_l")).GetRotation(), PuppetEyesTests::Yaw(30.0));
-	PuppetTests::TestRotation(*this, TEXT("eye_r"), Puppet.Component(TEXT("eye_r")).GetRotation(), PuppetEyesTests::Yaw(30.0));
+	PuppetTests::TestRotation(*this, TEXT("eye_l"), Puppet.Component(TEXT("eye_l")).GetRotation(), PuppetEyesTests::Yaw(-30.0));
+	PuppetTests::TestRotation(*this, TEXT("eye_r"), Puppet.Component(TEXT("eye_r")).GetRotation(), PuppetEyesTests::Yaw(-30.0));
 	TestEqual(TEXT("eye_l keeps its place"), Puppet.Component(TEXT("eye_l")).GetTranslation(), Puppet.Reference(TEXT("eye_l")).GetTranslation(), 1.e-3f);
 	return true;
 }
@@ -86,16 +86,16 @@ bool FPuppetEyesConvergenceTest::RunTest(const FString& Parameters)
 	{
 		Face.SetCurve(TEXT("eyeLookOutLeft"), 1.0f);
 	});
-	PuppetTests::TestRotation(*this, TEXT("eye_l"), Puppet.Component(TEXT("eye_l")).GetRotation(), PuppetEyesTests::Yaw(15.0));
-	PuppetTests::TestRotation(*this, TEXT("eye_r"), Puppet.Component(TEXT("eye_r")).GetRotation(), PuppetEyesTests::Yaw(15.0));
+	PuppetTests::TestRotation(*this, TEXT("eye_l"), Puppet.Component(TEXT("eye_l")).GetRotation(), PuppetEyesTests::Yaw(-15.0));
+	PuppetTests::TestRotation(*this, TEXT("eye_r"), Puppet.Component(TEXT("eye_r")).GetRotation(), PuppetEyesTests::Yaw(-15.0));
 	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuppetEyesBonesTest, "Open3DPuppet.Modules.Eyes.BonesClampToTheRange", OPEN3DPUPPET_TEST_FLAGS)
 bool FPuppetEyesBonesTest::RunTest(const FString& Parameters)
 {
-	// Performer eye joints: the left turns 45 degrees left, past Max Yaw (30), so it stops at 30;
-	// the right turns 10 degrees right, inside the range.
+	// Performer eye joints: the left turns 45 degrees right, past Max Yaw (30), so it stops at 30;
+	// the right turns 10 degrees left, inside the range.
 	PuppetTests::FPuppet Puppet(PuppetTests::Face());
 	Puppet.Add<UPuppetModule_Eyes>().Input = EPuppetEyeInput::Bones;
 	PuppetTests::FPerformer Performer(PuppetTests::Face());
@@ -111,6 +111,47 @@ bool FPuppetEyesBonesTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuppetEyesBonesFacingTest, "Open3DPuppet.Modules.Eyes.BonesFollowTheGazeWhicheverWayThePuppetFaces", OPEN3DPUPPET_TEST_FLAGS)
+bool FPuppetEyesBonesFacingTest::RunTest(const FString& Parameters)
+{
+	// A puppet that faces +Y, as the mannequin does: looking up is a turn about +X.
+	PuppetTests::FPuppet Puppet(PuppetTests::Face());
+	UPuppetModule_Eyes& Eyes = Puppet.Add<UPuppetModule_Eyes>();
+	Eyes.Input = EPuppetEyeInput::Bones;
+	Eyes.PitchAxis = FVector::XAxisVector;
+	PuppetTests::FPerformer Performer(PuppetTests::Face());
+	Puppet.Build();
+	Puppet.Drive(0, Performer);
+	Puppet.Calibrate(0, Performer);
+	const FQuat Up = PuppetTests::Rotation(FVector::XAxisVector, 10.0);
+	Performer.SetLocalRotation(TEXT("eye_l"), Up);
+	Performer.SetLocalRotation(TEXT("eye_r"), PuppetEyesTests::Yaw(20.0) * Up);
+	Puppet.Drive(0, Performer);
+	Puppet.Solve();
+	PuppetTests::TestRotation(*this, TEXT("eye_l, up"), Puppet.Component(TEXT("eye_l")).GetRotation(), Up);
+	PuppetTests::TestRotation(*this, TEXT("eye_r, right and up"), Puppet.Component(TEXT("eye_r")).GetRotation(), PuppetEyesTests::Yaw(20.0) * Up);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuppetEyesParallelAxesTest, "Open3DPuppet.Modules.Eyes.ParallelAxesSkipTheModule", OPEN3DPUPPET_TEST_FLAGS)
+bool FPuppetEyesParallelAxesTest::RunTest(const FString& Parameters)
+{
+	AddExpectedMessagePlain(TEXT("the yaw and pitch axes are parallel"), ELogVerbosity::Warning);
+	PuppetTests::FPuppet Puppet(PuppetTests::Face());
+	UPuppetModule_Eyes& Eyes = Puppet.Add<UPuppetModule_Eyes>();
+	Eyes.Input = EPuppetEyeInput::Bones;
+	Eyes.PitchAxis = Eyes.YawAxis;
+	PuppetTests::FPerformer Performer(PuppetTests::Face());
+	Puppet.Build();
+	Puppet.Drive(0, Performer);
+	Puppet.Calibrate(0, Performer);
+	Performer.SetLocalRotation(TEXT("eye_l"), PuppetEyesTests::Yaw(20.0));
+	Puppet.Drive(0, Performer);
+	Puppet.Solve();
+	TestEqual(TEXT("eye_l left as the input"), Puppet.Component(TEXT("eye_l")), Puppet.Reference(TEXT("eye_l")), 1.e-3f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuppetEyesWeightTest, "Open3DPuppet.Modules.Eyes.WeightBlendsOverInput", OPEN3DPUPPET_TEST_FLAGS)
 bool FPuppetEyesWeightTest::RunTest(const FString& Parameters)
 {
@@ -120,7 +161,7 @@ bool FPuppetEyesWeightTest::RunTest(const FString& Parameters)
 	{
 		Face.SetCurve(TEXT("eyeLookOutLeft"), 1.0f);
 	});
-	PuppetTests::TestRotation(*this, TEXT("Half the turn"), Puppet.Component(TEXT("eye_l")).GetRotation(), PuppetEyesTests::Yaw(15.0));
+	PuppetTests::TestRotation(*this, TEXT("Half the turn"), Puppet.Component(TEXT("eye_l")).GetRotation(), PuppetEyesTests::Yaw(-15.0));
 	return true;
 }
 

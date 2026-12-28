@@ -69,7 +69,7 @@ live.
 - ADR 0008: which hand-off triggers the show uses (question 1).
 - WP-17 at the desk: a hand-off keyed on a Level Sequence, scrubbed in the editor and played, and
   one from a key press in Play ([desk test plan](../guides/desk-test-plan.md) part 11, steps 7 and
-  8); answer ADR 0012 question 1.
+  8); answer ADR 0012 question 2.
 - WP-2, WP-3, WP-7 and WP-8 at the desk: step by step in the [desk test plan](../guides/desk-test-plan.md);
   for WP-8, the bone pickers, Propose Modules on the mannequin and the Wolf, and the Puppet
   Session panel during a live session (calibrate, hand off, tune a module without the puppet

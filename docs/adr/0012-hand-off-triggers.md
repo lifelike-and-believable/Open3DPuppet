@@ -102,8 +102,8 @@ gestures stay in WP-17.
 
 ## Open questions for the maintainer
 
-1. Is a drawn fade the right control in Sequencer, or would you rather key a side (animation or
-   performer) with a duration and easing on the component?
+1. ~~Is a drawn fade the right control in Sequencer, or a keyed side (animation or performer) with
+   a duration and easing on the component?~~ The drawn fade (maintainer, 2026-12-28).
 2. What should Re-centre do while the performer has the puppet? The desk test plan (part 11, step 5)
    and the function's comment say the puppet stays where it is. The Root module (WP-16) moves it to
    the animation's position and converges from there. This change leaves that as it is, and the

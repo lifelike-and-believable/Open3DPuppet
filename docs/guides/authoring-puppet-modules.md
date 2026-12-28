@@ -58,6 +58,7 @@ The solver has two functions:
 | `Alignment`, `DeltaTime` (solve only) | The calibration's facing correction, and the frame time for modules with state. |
 | `Weight` (solve only) | How much of the module's result to blend over the pose it received: the module's `Weight` times its slot's control blend (ADR 0008), so a hand-off between an animation and the performer fades every module of the slot. Never 0: a module with no weight does not run. |
 | `bRecentre`, `HandoffOffset` (solve only) | The hand-off offset (ADR 0008): a turn about the vertical axis and a horizontal move that keep the puppet where an animation left it, then converge on the performer. The Root module on the root slot captures it when `bRecentre` is set and converges it; other modules only read it, through the helpers. |
+| `bPerformerReturned` (solve only) | Set on the frame a performer who dropped out is back (ADR 0013). The Root module captures the hand-off offset then, so the puppet stays where it was held. Other modules need nothing: the performer's pose they read is already blended from the held one. |
 | `ComponentToWorld`, `PreviousComponentToWorld`, `bTeleport` (solve only) | The puppet component's world transform this frame and last (ADR 0007), so a dynamic module feels the puppet move and turn. `bTeleport` is set on the first frame and after a jump further than the asset's `TeleportDistance`; the two transforms are then equal and a dynamic module starts again from the pose. |
 
 Solve-context helpers do the alignment for you: `GetJointDelta(joint)` (the joint's rotation change

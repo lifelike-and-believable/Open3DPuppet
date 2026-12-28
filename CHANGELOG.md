@@ -56,6 +56,16 @@ Until then changes collect under `## Unreleased`.
 
 ### Added
 
+- **Performer drop-out** (WP-20, ADR 0013): when a Live Link subject stops sending mid-show, its
+  slot does what the cast entry's new **Drop Out** says. `Hold Last Pose`, the default, keeps the
+  pose, as before. `Blend To Animation` holds it for **Drop Out Hold Time** (1 s), then blends the
+  slot to the node's Source pose over **Drop Out Blend Time** (1 s). When the performer returns, the
+  slot blends from the held pose to theirs over the same blend time, and the puppet stays where it
+  was held and converges on them as after a hand-off; before, it snapped to their new place and
+  pose. The node logs "performer lost" (a warning) and "performer back", and the Puppet Session panel
+  shows the slot as Performer lost. Live Link decides when a subject is lost: after half a second
+  without a frame, by default. For module authors, the solve context gains `bPerformerReturned`.
+  15 new tests (223).
 - **Fan module** (WP-18): the Eagle's tail fan opens as the wings spread. The bends of the
   listed `PerformerJoints` (both elbows by default) are averaged and remapped from `ClosedBend`
   (the fan at its reference pose) to `OpenBend` (fully open), with optional `SmoothingTime`.

@@ -70,6 +70,7 @@ void FAnimNode_PuppetSolve::PreUpdate(const UAnimInstance* InAnimInstance)
 	// Cast can change through a pin; it is read here on the game thread for the calibrations and
 	// to bind performer clips.
 	CastCalibrations.SetNum(Cast.Num());
+	CastPresent.SetNum(Cast.Num());
 	CastClips.SetNum(Cast.Num());
 	BoundClips.SetNum(Cast.Num());
 	const UPuppetCalibrationSubsystem* Calibrations = GEngine ? GEngine->GetEngineSubsystem<UPuppetCalibrationSubsystem>() : nullptr;
@@ -77,6 +78,7 @@ void FAnimNode_PuppetSolve::PreUpdate(const UAnimInstance* InAnimInstance)
 	{
 		if (Cast[Index].Source == EPuppetCastSource::Animation)
 		{
+			CastPresent[Index] = true;
 			UpdateClip(Index);
 			continue;
 		}
@@ -89,6 +91,7 @@ void FAnimNode_PuppetSolve::PreUpdate(const UAnimInstance* InAnimInstance)
 		}
 
 		FCastCalibration& Entry = CastCalibrations[Index];
+		CastPresent[Index] = LiveLinkClient && PuppetLiveLink::IsSending(*LiveLinkClient, Cast[Index].Subject);
 		const FName Subject = Cast[Index].Subject.Name;
 		int32 Revision = 0;
 		const FPuppetPerformerCalibration* Calibration = Calibrations ? Calibrations->FindCalibration(Subject, Revision) : nullptr;
@@ -132,6 +135,7 @@ void FAnimNode_PuppetSolve::PreUpdate(const UAnimInstance* InAnimInstance)
 		FPuppetSlotStatus& Status = SlotStatus[Slot];
 		Status.Slot = BoundPuppet->PerformerSlots[Slot];
 		Status.State = Instance.IsValid() && Slot < Instance->NumSlots() ? Instance->GetSlotState(Slot) : EPuppetSlotState::NoData;
+		Status.bPerformerLost = Instance.IsValid() && Slot < Instance->NumSlots() && Instance->IsPerformerLost(Slot);
 		Status.ControlBlend = SlotControls[Slot].ControlBlend;
 		const FPuppetCastEntry* Entry = Cast.FindByPredicate([&Status](const FPuppetCastEntry& Candidate) { return Candidate.Slot == Status.Slot; });
 		Status.Source = Entry ? Entry->Source : EPuppetCastSource::LiveLink;
@@ -279,6 +283,7 @@ void FAnimNode_PuppetSolve::InitializeInstance(const FReferenceSkeleton& RefSkel
 	InputLocal = RefSkeleton.GetRefBonePose();
 	// INDEX_NONE matches no state, so each slot's first state is logged.
 	LoggedSlotStates.Init(INDEX_NONE, Instance->NumSlots());
+	LoggedLost.Init(false, Instance->NumSlots());
 	for (FCastCalibration& Entry : CastCalibrations)
 	{
 		Entry.bDirty = true;
@@ -301,7 +306,7 @@ void FAnimNode_PuppetSolve::ApplySlotControls()
 
 void FAnimNode_PuppetSolve::ReadPerformers()
 {
-	for (int32 Index = 0; Index < Cast.Num() && Index < CastCalibrations.Num(); ++Index)
+	for (int32 Index = 0; Index < Cast.Num() && Index < CastCalibrations.Num() && Index < CastPresent.Num(); ++Index)
 	{
 		const FPuppetCastEntry& Entry = Cast[Index];
 		const int32 Slot = Instance->FindSlot(Entry.Slot);
@@ -324,6 +329,8 @@ void FAnimNode_PuppetSolve::ReadPerformers()
 			}
 		}
 
+		Instance->SetDropOut(Slot, { Entry.DropOut, Entry.DropOutHoldTime, Entry.DropOutBlendTime });
+		Instance->SetPerformerPresent(Slot, CastPresent[Index]);
 		if (Entry.Source == EPuppetCastSource::Animation)
 		{
 			FCastClip& Clip = CastClips[Index];
@@ -382,6 +389,13 @@ void FAnimNode_PuppetSolve::LogSlotStates()
 		{
 			LoggedSlotStates[Slot] = static_cast<int32>(State);
 			UE_LOG(LogOpen3DPuppet, Log, TEXT("Puppet %s, slot %s: %s."), *BoundPuppet->GetName(), *Instance->GetSlotName(Slot).ToString(), PuppetSolveNode::SlotStateText(State));
+		}
+		const bool bLost = Instance->IsPerformerLost(Slot);
+		if (bLost != LoggedLost[Slot])
+		{
+			LoggedLost[Slot] = bLost;
+			UE_CLOG(bLost, LogOpen3DPuppet, Warning, TEXT("Puppet %s, slot %s: performer lost."), *BoundPuppet->GetName(), *Instance->GetSlotName(Slot).ToString());
+			UE_CLOG(!bLost, LogOpen3DPuppet, Log, TEXT("Puppet %s, slot %s: performer back."), *BoundPuppet->GetName(), *Instance->GetSlotName(Slot).ToString());
 		}
 	}
 }

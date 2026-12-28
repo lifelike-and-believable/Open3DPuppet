@@ -68,3 +68,8 @@ These are what the sample's automation tests check:
 
 The tail can also be handed between an animation and the puppeteer like any slot (ADR 0008):
 the performance component's transitions take the slot `Tail`.
+
+If the rod's track is lost (ADR 0013), a tail with **Space** `Parent` keeps its last shape and still
+moves with the body. With `Stage` it keeps pointing where the rod last pointed, which looks wrong
+once the body turns. Setting the `Tail` cast entry's **Drop Out** to `Blend To Animation` returns the
+tail to the animation, under the body, until the rod is back.

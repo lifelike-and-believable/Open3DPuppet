@@ -283,6 +283,26 @@ setup):
    where it is and converges as after a hand-off.
 6. **Control** slider in the Puppet Session panel at `0.5`: the pose is halfway between idle and
    walk.
+7. **Sequencer cue (WP-17):** set it up as the [guide](hand-off-triggers.md#from-sequencer) says,
+   with **Performer Control** keyed `0` at 0 s, `0` at 2 s and `1` at 4 s, and **When Finished** on
+   Keep State.
+   - Scrub in the editor. **Expect:** idle before 2 s, half and half at about 3 s, the walk from
+     4 s, and idle again at once when you scrub back.
+   - Play it in Play In Editor. **Expect:** idle from the first frame, the fade with no jump in
+     place, and the performer keeps the puppet after the sequence ends.
+   - Set the component's own **Performer Control** to `0`, switch **When Finished** to Restore State
+     and play again. **Expect:** the puppet goes back to the idle when the sequence ends.
+   - With the playhead before 2 s, press **To performer** in the Puppet Session panel.
+     **Expect:** the panel's hand-off holds until the curve moves at 2 s.
+8. **Input action (WP-17):** set up a **Toggle** on a key as the
+   [guide](hand-off-triggers.md#from-a-key-button-or-pedal) says, and press Play.
+   - Press the key once, then hold it for a few seconds. **Expect:** one hand-off each time, not a
+     flicker.
+   - Press it in the middle of a fade. **Expect:** the fade turns round with no jump in
+     the pose or the position, in both directions.
+   - Add a **Hold** trigger to the action. **Expect:** a tap does nothing; a hold hands off once.
+   - Stop and press Play again. **Expect:** the key still works, and the pawn's own controls do
+     too.
 
 ## 12. Fingers: Digits and finger curls (WP-12)
 

@@ -17,6 +17,7 @@
 	"Plugins": [
 		{ "Name": "LiveLink", "Enabled": true },
 		{ "Name": "ControlRig", "Enabled": true },
+		{ "Name": "EnhancedInput", "Enabled": true },
 		{ "Name": "PhysicsControl", "Enabled": true }
 	],
 	"SupportedTargetPlatforms": [ "Win64" ],

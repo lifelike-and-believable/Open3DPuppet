@@ -4,7 +4,7 @@ Open3DPuppet lets performers drive a character in Unreal Engine live, from motio
 a recorded take. You describe the character once, as a list of modules (root, spine, arms, legs,
 tail, face), and connect a performer. The character does not have to be shaped like the performer.
 
-You need Unreal Engine 5.8 or later on Windows (Win64), a skeletal mesh, and a capture system with
+You need Unreal Engine 5.8 or 5.9 on Windows (Win64), a skeletal mesh, and a capture system with
 a Live Link source. To try it without a capture system, use any animation of a person.
 
 | Page | Read it when |
@@ -40,6 +40,7 @@ through a full session with live performers. In particular:
   live stream.
 - Menu names and button names were taken from the plugin's code and may differ slightly from what
   you see.
+- The plugin has been built and tested on Unreal Engine 5.8 only so far, not yet on 5.9.
 - The plugin has not been run in a packaged game. It does not load on a dedicated server.
 
 If something here does not match what you see, please

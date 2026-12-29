@@ -14,6 +14,7 @@
 #include "Harness/PuppetTestFixtures.h"
 #include "PuppetModules/PuppetModule_Chain.h"
 #include "PuppetModules/PuppetModule_Digits.h"
+#include "PuppetModules/PuppetModule_TwoBoneLimb.h"
 
 namespace PuppetSessionTests
 {
@@ -48,6 +49,18 @@ bool FPuppetLiveEditTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("A bone name rebinds"), PuppetSessionTests::Rebinds(Asset, Chain, TEXT("PerformerStart"), EPropertyChangeType::ValueSet));
 	TestTrue(TEXT("A vector rebinds (the spread axis is read in Bind)"), PuppetSessionTests::Rebinds(Asset, Digits, TEXT("SpreadAxis"), EPropertyChangeType::ValueSet));
 	TestTrue(TEXT("Adding a digit rebinds"), PuppetSessionTests::Rebinds(Asset, Digits, TEXT("Digits"), EPropertyChangeType::ArrayAdd));
+
+	// One component of a vector: the details panel reports the number, with the vector as the member.
+	const auto ComponentRebinds = [&Asset](UObject& Module, const TCHAR* Vector)
+	{
+		const int32 Before = Asset.GetRevision();
+		FPropertyChangedEvent Event(PuppetSessionTests::Property(TBaseStructure<FVector>::Get(), TEXT("X")), EPropertyChangeType::ValueSet);
+		Event.SetActiveMemberProperty(PuppetSessionTests::Property(Module.GetClass(), Vector));
+		Module.PostEditChangeProperty(Event);
+		return Asset.GetRevision() != Before;
+	};
+	TestTrue(TEXT("One component of the spread axis rebinds"), ComponentRebinds(Digits, TEXT("SpreadAxis")));
+	TestTrue(TEXT("One component of a pole direction rebinds"), ComponentRebinds(Puppet.Add<UPuppetModule_TwoBoneLimb>(), TEXT("PoleDirection")));
 
 	// A digit's gain, inside the Digits array, set in place.
 	{

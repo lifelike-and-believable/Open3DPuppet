@@ -17,7 +17,7 @@ Work packages (WPs) in the order they are planned. One WP per pull request, bran
 | WP-15 | Engine physics hand-off (ADR 0007, Tier 2; ADR 0011): `Open3DPuppetPhysics` module, Physics Region module, Rigid Body With Control parameters from curves, setup guide | WP-11 | Done (#36) |
 | WP-6 | Wing module (Eagle) | WP-12 | Done (#20) |
 | WP-16 | Hand-offs (ADR 0008): control blend per slot, `UPuppetPerformanceComponent` transitions with easing, root anchoring that converges on the performer's position (by time, while moving), manual re-centre | WP-1 | Done (#9) |
-| WP-17 | Hand-off triggers: Sequencer cue, operator input (input action, Remote Control), performer gesture | WP-16 | Planned |
+| WP-17 | Hand-off triggers (ADR 0012): Sequencer cue and input action, for 1.0; Remote Control and performer gesture later | WP-16 | Sequencer cue and input action written, not yet built or tested; the rest planned |
 | WP-3 | Performer clips as a cast source (ADR 0008): AnimSequence playback (rate, loop, start, time pin), calibration from a frame, re-solving a recorded take. Not needed for the show's entrances, which are creature clips | WP-1 | Done (#21) |
 | WP-M1 | Wolf: puppet asset, profiles and calibration for the show's capture setup, run-in entrance (a clip authored on the Wolf) and hand-off; live session at the desk | WP-4, WP-5, WP-12, WP-13, WP-15, WP-16 | Planned |
 | WP-M2 | Eagle: puppet asset, profiles and calibration, fly-in entrance (a clip authored on the Eagle) and hand-off; live session at the desk | WP-5, WP-6, WP-12, WP-13, WP-15, WP-16 | Planned |
@@ -25,8 +25,11 @@ Work packages (WPs) in the order they are planned. One WP per pull request, bran
 | WP-7 | Prop-driven module (Live Link Transform role) and a multi-performer sample | WP-1 | Done (#28) |
 | WP-8 | Setup assistant (finds chains, proposes modules), bone pickers bound to the target mesh, a session control panel | WP-1 | Done (#29, #30, #31, #33) |
 | WP-9 | Fab readiness as Open3DBroadcast: packaging script (`fab-package.py`), exclusion lists, icon | WP-1 | Done (#34) |
+| WP-9b | Fab readiness for 1.0: the graph node and the editor UI in separate modules (ADR 0014), the release descriptor, the 1.0 changelog section | WP-9 | In review |
 | WP-10 | Control Rig adapter module (ADR 0010) | WP-1 | Done (#35) |
 | WP-18 | Fan module: spreads a fan of sibling bones (the Eagle's tail feathers) from the bend of performer joints, averaged (the Eagle's elbows, so the tail opens as the wings spread); feathers from the middle outwards, spread angle, input range, smoothing; tests and a desk test step | WP-1 | Done (#42) |
+| WP-22 | UE 5.9 beside UE 5.8 (ADR 0015): CI build and tests on both engines, per-engine Target.cs settings, one Fab source zip per engine | WP-9a, WP-9 | In review; not yet built on UE 5.9 |
+| WP-20 | Performer drop-out (ADR 0013): hold the last pose or blend to the animation, per cast entry; the return without a jump; the loss logged and shown in the Puppet Session panel | WP-16 | In review |
 
 Work packages are listed in the order they are planned. The Wolf and Eagle (design overview §10)
 set that order: curves, digits and face first, because both characters use them, then the
@@ -42,6 +45,21 @@ are test meshes for now. The [desk test plan](../guides/desk-test-plan.md) has t
 1 to 8 for WP-2, WP-3, WP-7 and WP-8, parts 9 to 18 for each module with recorded motion, part 19
 live.
 
+- WP-9b: ADR 0014 sign-off; the first UE build and test run of the split; then, at the desk, an
+  animation Blueprint saved before it (the desk test plan's `ABP_PuppetTest`) opened, compiled and
+  run with `-game`, and the Fab zip installed into a clean project under
+  `Engine/Plugins/Marketplace`.
+- Before the 1.0 submission, from the maintainer: whether 1.0 is marked Beta, the Fab listing
+  (text, price tiers, media, category and tags) and the listing's address for the descriptor, a
+  sample with content (Fab asks code plugins for a `Content` folder, and the plugin has none), and
+  the live Fab technical requirements checked in a browser.
+- WP-22: the first build and tests on UE 5.9 (needs the CI runner, which is the maintainer's
+  desktop, or a local build), and a local `ProjectSandboxEditor` build on UE 5.9, which CI does not
+  do; whether the Fab listing form offers UE 5.9.
+- ADR 0013 sign-off (WP-20). Its default is confirmed (maintainer, 2026-12-28): a slot holds the last
+  pose when its performer drops out, and blending to the animation is opt-in.
+- WP-20 at the desk: a live performer's stream stopped and restarted
+  ([desk test plan](../guides/desk-test-plan.md) part 19): tune the default hold and blend times.
 - WP-10 at the desk: a Control Rig made in the Control Rig editor on a puppet's mesh, driven
   through the Control Rig module by a live performer (only a native rig built in code has been
   run through it): pick the rig in the module's details, set its variables, then drive it; profile the rig's
@@ -67,6 +85,9 @@ live.
 - ADR 0007 question 1: which regions of the Wolf and the Eagle are physical in the show. The
   Eagle's physics asset is not symmetric between the wings (setup guide §4).
 - ADR 0008: which hand-off triggers the show uses (question 1).
+- WP-17 at the desk: a hand-off keyed on a Level Sequence, scrubbed in the editor and played, and
+  one from a key press in Play ([desk test plan](../guides/desk-test-plan.md) part 11, steps 7 and
+  8).
 - WP-2, WP-3, WP-7 and WP-8 at the desk: step by step in the [desk test plan](../guides/desk-test-plan.md);
   for WP-8, the bone pickers, Propose Modules on the mannequin and the Wolf, and the Puppet
   Session panel during a live session (calibrate, hand off, tune a module without the puppet

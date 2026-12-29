@@ -1,22 +1,25 @@
 # Changelog
 
 The one changelog for the Open3DPuppet plugin. Each release gets a `## [x.y.z] - date` section.
-Until then changes collect under `## Unreleased`.
+Changes for the first release collect in the 1.0.0 section, whose date is set when it is released;
+after that, changes collect under `## Unreleased` until the next one.
 
-## Unreleased
+## [1.0.0] - unreleased
 
-### Planned
+The first public release, for Unreal Engine on Win64. In short:
 
-- **Fingers, face and the first characters** (ADR 0006): curves in the pipeline, Digits, face and
-  eye modules, and the Wolf and Eagle of *Mamaawi Together Through the Fire* as the first puppets
-  (design overview §10, roadmap WP-11 to WP-13, WP-M1, WP-M2).
-- **Physics-driven modules** (ADR 0007): solver dynamics in the core plugin and an optional
-  hand-off to the engine's Rigid Body With Control node (design overview §11, roadmap WP-14,
-  WP-15).
-- **Animation sources and hand-offs** (ADR 0008): AnimSequences of human motion as a cast source,
-  creature clips through the input pose, per-slot control blends with timed transitions, and root
-  anchoring that converges on the performer's position, for entrances such as the Wolf's run-in and the Eagle's fly-in (design overview §12,
-  roadmap WP-3, WP-16, WP-17).
+- **Puppets from modules.** A puppet asset lists modules for the parts of a creature: Root, Chain,
+  Two-Bone Limb, Digitigrade Leg, Digits, Wing, Fan, Dynamic Chain, Prop Chain, Curve to Bone,
+  Curve Remap, Eyes, Control Rig and Physics Region. Each has its own retargeting controls.
+- **Any Live Link source.** The Puppet Solve animation graph node reads bodies, fingers, faces and
+  tracked props from Live Link, or a recorded take from an AnimSequence, with naming schemes for
+  common capture systems.
+- **Several performers on one puppet**, each cast into a slot.
+- **Hand-offs** between an animation and a performer, timed and eased.
+- **Editor tools:** Propose Modules, bone pickers, saved calibrations, and the Puppet Session panel
+  for calibrating, handing off and tuning live.
+
+The rest of this section is the full record, by work package.
 
 ### Changed
 
@@ -42,6 +45,20 @@ Until then changes collect under `## Unreleased`.
   enabled failed (RulesError), and CI built the editor target only, with Fab disabled
   (`-DisableFabPlugin`, #41). Epic rolled Fab back to 0.0.21, which builds; the switch is
   removed and CI builds the Development and Shipping game targets again.
+- **Graph node and editor UI in separate modules** (WP-9b, ADR 0014): the Puppet Solve graph node
+  moved to a new `UncookedOnly` module, `Open3DPuppetUncookedOnly`, and `Open3DPuppetEditor` (the
+  asset types and the Puppet Session panel) is now an `Editor` module, so editor UI no longer loads
+  when the uncooked editor runs as a game. Animation Blueprints saved before this keep working
+  through a class redirect in `Config/DefaultOpen3DPuppet.ini`; C++ that depended on
+  `Open3DPuppetEditor` needs no change. `check-runtime-editor-deps.py` enforces the split, and
+  `fab-package.py` fails on a config file that `FilterPlugin.ini` does not list, which BuildPlugin
+  would leave out. 2 new tests (210).
+- **Release descriptor** (WP-9b): version 1.0.0, Beta instead of Experimental, the company's site,
+  and the documentation link to the user guide.
+- **UE 5.9 beside UE 5.8** (WP-22, ADR 0015): CI builds the plugin and runs its tests on both
+  engines and makes one Fab source zip per engine, with that engine's `EngineVersion` in its
+  `.uplugin`. `fab-package.py` now needs `--engine-version`. The host project's Target.cs files
+  pick each engine's build settings. Not yet compiled on UE 5.9: that waits for the first CI run.
 
 ### Fixed
 
@@ -53,9 +70,52 @@ Until then changes collect under `## Unreleased`.
   `FPuppetControlRigInput` both became `unreal.PuppetControlRigInput`, so one was not exposed. The
   enum is now `unreal.PuppetControlRigInputKind`. 1 new test (197) checks every enum and struct in
   the plugin.
+- **Seven problems found while writing the user guide** (2026-12-28). 6 new tests (243).
+  - **Eyes, left and right with Curves:** the eyes looked right when the performer looked left. The
+    default `YawAxis` is now down (0, 0, -1): in Unreal a positive turn about up goes right. A
+    puppet that set the axis itself keeps its value.
+  - **Eyes with Bones on a character that does not face +X:** looking up and down did nothing on a
+    character that faces +Y, like most. The gaze is now read in each puppet eye's own axes. Parallel
+    yaw and pitch axes are reported, and the module does not run.
+  - **Digits onto digits that point another way:** a finger's curl made a toe that points forward
+    roll about its own length. Curls are now turned about `SpreadAxis` from the finger's direction
+    at rest to the digit's.
+  - **Chain `Amplification`** scaled the body's turn with the bend, so an amplified spine turned
+    away from the pelvis. It now scales the bend relative to the pelvis (or whatever the chain hangs
+    from); 0 keeps the chain straight on it.
+  - **Performer profile edits** reach a running puppet, as does choosing another profile in the
+    cast. Before, the names were looked up once per performer skeleton.
+  - **One component of a vector setting** (Pole Direction, Spread Axis, the eye axes) binds the
+    puppet again, as the whole vector does.
+  - **Re-centre's tooltip** said the puppet stays where it is; it moves to the animation's position
+    (ADR 0008), and the texts now say so. The behaviour is unchanged.
 
 ### Added
 
+- **User guide** in [`docs/user/`](docs/user/README.md): a quick start, capture system setup, running
+  a session, a page for each module, and troubleshooting. Written from the code; the steps have not
+  been followed in a running editor, and the capture systems' bone names have not been checked
+  against live streams.
+- **Performer drop-out** (WP-20, ADR 0013): when a Live Link subject stops sending mid-show, its
+  slot does what the cast entry's new **Drop Out** says. `Hold Last Pose`, the default, keeps the
+  pose, as before. `Blend To Animation` holds it for **Drop Out Hold Time** (1 s), then blends the
+  slot to the node's Source pose over **Drop Out Blend Time** (1 s). When the performer returns, the
+  slot blends from the held pose to theirs over the same blend time, and the puppet stays where it
+  was held and converges on them as after a hand-off; before, it snapped to their new place and
+  pose. The node logs "performer lost" (a warning) and "performer back", and the Puppet Session panel
+  shows the slot as Performer lost. Live Link decides when a subject is lost: after half a second
+  without a frame, by default. For module authors, the solve context gains `bPerformerReturned`.
+  15 new tests (225).
+- **Hand-off triggers** (WP-17, ADR 0012): two components that call the Puppet Performance
+  component. **Puppet Hand-off Cue** has a keyable **Performer Control** (0 the animation, 1 the
+  performer), so a hand-off is a curve on a Level Sequence that scrubs with it; leaving 0
+  re-centres the puppet as a timed transition does, and an operator's hand-off holds while the
+  curve is flat. **Puppet Hand-off Input** maps Enhanced Input actions to Toggle, To Performer, To
+  Animation or Re-centre, once per press. `UPuppetPerformanceComponent` gains
+  `IsPerformerInControl`. The plugin now depends on the engine's Enhanced Input plugin, which is
+  enabled by default. `TransitionToPerformer` now re-centres only from the animation (control blend
+  0), so calling it twice, or turning a fade round, no longer jumps the puppet to the animation. A
+  user guide (`docs/guides/hand-off-triggers.md`) covers both. 12 new tests.
 - **Fan module** (WP-18): the Eagle's tail fan opens as the wings spread. The bends of the
   listed `PerformerJoints` (both elbows by default) are averaged and remapped from `ClosedBend`
   (the fan at its reference pose) to `OpenBend` (fully open), with optional `SmoothingTime`.

@@ -74,6 +74,12 @@ struct OPEN3DPUPPET_API FPuppetSolveContext
 	 * Distance since the last: dynamic modules start their simulation again from the pose.
 	 */
 	bool bTeleport = false;
+	/**
+	 * True on the frame a performer who dropped out is back (ADR 0013). The Root module on the root
+	 * slot then captures HandoffOffset so the puppet carries on from where it was held; bRecentre
+	 * wins when both are set.
+	 */
+	bool bPerformerReturned = false;
 
 	/** A performer joint's rotation change since calibration, in puppet component space (PuppetRetarget::RotationDelta), turned by the hand-off offset. */
 	FQuat GetJointDelta(int32 Joint) const;
@@ -182,8 +188,8 @@ namespace PuppetEditing
 	 * True when an edit to a module's settings applies live, without binding the puppet again
 	 * (WP-8): a number set in place (Weight, Amplification, Stiffness, a digit's gain), which
 	 * solvers read every frame. Binding again would reset the puppet's hand-off offset and its
-	 * dynamics, so tuning during a session must not. Names, vectors, enums, flags and changes to
-	 * arrays and maps still bind again, since solvers resolve them in Bind.
+	 * dynamics, so tuning during a session must not. Names, vectors (one component too), enums,
+	 * flags and changes to arrays and maps still bind again, since solvers resolve them in Bind.
 	 */
 	OPEN3DPUPPET_API bool IsLiveEdit(const FPropertyChangedEvent& Event);
 }

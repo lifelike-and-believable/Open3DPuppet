@@ -2,15 +2,16 @@ name: CI
 
 # Every check in one workflow (Build/README.md, "CI"), so the last job sees them all and posts
 # one result on the PR:
-# - cheap source checks on ubuntu-latest, and the Fab source zip built and checked there;
-# - the plugin built with RunUAT BuildPlugin on UE 5.8 (ADR 0001) and its automation tests run
-#   against that package, then BuildPlugin on the Fab zip's contents, on the self-hosted [self-hosted, ue5, windows] runner that
-#   Open3DBroadcast also uses. The runner takes one job at a time, so the two repositories' UE
-#   jobs queue rather than build at once (AGENTS.md);
+# - cheap source checks on ubuntu-latest, and one Fab source zip per engine built and checked there;
+# - on UE 5.8 and on UE 5.9 (ADR 0015), the plugin built with RunUAT BuildPlugin and its
+#   automation tests run against that package, then BuildPlugin on that engine's Fab zip, on the
+#   self-hosted [self-hosted, ue5, windows] runner that Open3DBroadcast also uses. The runner
+#   takes one job at a time, so the two engines' jobs and the two repositories' UE jobs queue
+#   rather than build at once (AGENTS.md);
 # - a new comment on the PR naming the head commit and each job's result, which wakes a session
 #   waiting to merge on green.
 #
-# Drafts skip the UE job so unfinished work does not hold the shared runner, and get no status
+# Drafts skip the UE jobs so unfinished work does not hold the shared runner, and get no status
 # comment, since theirs would not mean the build passed: mark the PR ready for review, or run
 # this workflow by hand on the branch (Actions > CI > Run workflow).
 
@@ -65,9 +66,13 @@ jobs:
         run: python3 Build/Scripts/check-markdown-links.py
 
   fab-package:
-    name: Fab source zip
+    name: Fab source zip (UE ${{ matrix.ue-version }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        ue-version: [ '5.8', '5.9' ]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -77,11 +82,12 @@ jobs:
         run: |
           python3 Build/Scripts/fab-package.py \
             --out-dir "$RUNNER_TEMP/fab" \
-            --zip-name "Open3DPuppet-Fab-Source-${GITHUB_SHA::12}.zip"
+            --engine-version "${{ matrix.ue-version }}" \
+            --zip-name "Open3DPuppet-Fab-Source-UE${{ matrix.ue-version }}-${GITHUB_SHA::12}.zip"
       - name: Upload the Fab source zip
         uses: actions/upload-artifact@v4
         with:
-          name: Open3DPuppet-Fab-Source-${{ github.sha }}
+          name: Open3DPuppet-Fab-Source-UE${{ matrix.ue-version }}-${{ github.sha }}
           path: |
             ${{ runner.temp }}/fab/*.zip
             ${{ runner.temp }}/fab/*.manifest.txt
@@ -89,18 +95,34 @@ jobs:
           retention-days: 30
 
   build-and-test:
-    name: UE build and tests
+    name: UE build and tests (${{ matrix.ue-version }})
     needs: [ fab-package ]
-    # !cancelled() keeps the UE build running when the Fab zip job failed; the Fab steps below
-    # check that job's result themselves.
+    # !cancelled() keeps the UE build running when a Fab zip job failed; the Fab steps below
+    # check those jobs' result themselves (one result for both engines' zips).
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: [ self-hosted, ue5, windows ]
     timeout-minutes: 120
+    strategy:
+      # A failure on one engine still reports the other.
+      fail-fast: false
+      matrix:
+        ue-version: [ '5.8', '5.9' ]
     env:
-      UE_ROOT: 'C:\Program Files\Epic Games\UE_5.8'
+      UE_ROOT: 'C:\Program Files\Epic Games\UE_${{ matrix.ue-version }}'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # The changelist tells a preview install from the release: both call themselves 5.9.0.
+      - name: Check the engine
+        shell: powershell
+        run: |
+          $file = Join-Path $env:UE_ROOT 'Engine\Build\Build.version'
+          if (!(Test-Path -LiteralPath $file)) { Write-Error "No engine at $env:UE_ROOT"; exit 1 }
+          $engine = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+          $actual = "$($engine.MajorVersion).$($engine.MinorVersion)"
+          if ($actual -ne '${{ matrix.ue-version }}') { Write-Error "$env:UE_ROOT is UE $actual"; exit 1 }
+          Write-Host "UE $actual.$($engine.PatchVersion) (CL $($engine.Changelist), $($engine.BranchName))"
 
       # Warnings in plugin sources fail the build (rule FAB-004).
       - name: Build the plugin (Win64)
@@ -128,19 +150,19 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Open3DPuppet-Tests-${{ github.sha }}
+          name: Open3DPuppet-Tests-UE${{ matrix.ue-version }}-${{ github.sha }}
           path: |
             Artifacts/Tests
             ${{ runner.temp }}/PluginPackage-BuildPlugin.log
           if-no-files-found: warn
 
-      # BuildPlugin on the Fab zip exactly as the fab-package job made it, the way Fab's build
+      # BuildPlugin on this engine's Fab zip exactly as the fab-package job made it, the way Fab's build
       # farm receives it: the shipped modules build without the test module and without warnings.
       - name: Download the Fab source zip
         if: needs.fab-package.result == 'success'
         uses: actions/download-artifact@v4
         with:
-          name: Open3DPuppet-Fab-Source-${{ github.sha }}
+          name: Open3DPuppet-Fab-Source-UE${{ matrix.ue-version }}-${{ github.sha }}
           path: ${{ runner.temp }}/FabZip
 
       - name: Build the Fab source zip
@@ -157,7 +179,7 @@ jobs:
         if: always() && needs.fab-package.result == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: Open3DPuppet-FabBuild-${{ github.sha }}
+          name: Open3DPuppet-FabBuild-UE${{ matrix.ue-version }}-${{ github.sha }}
           path: ${{ runner.temp }}/FabBuild/*-BuildPlugin.log
           if-no-files-found: warn
 

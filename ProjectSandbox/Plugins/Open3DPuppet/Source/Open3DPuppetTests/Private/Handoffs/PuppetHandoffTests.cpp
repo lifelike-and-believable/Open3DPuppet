@@ -117,6 +117,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuppetPerformanceRecentreTest, "Open3DPuppet.H
 bool FPuppetPerformanceRecentreTest::RunTest(const FString& Parameters)
 {
 	UPuppetPerformanceComponent* Performance = NewObject<UPuppetPerformanceComponent>();
+	Performance->SlotsStartingOnAnimation.Add(PuppetHandoffTests::Body);
 	TestEqual(TEXT("None yet"), Performance->GetRecentreCount(PuppetHandoffTests::Body), 0);
 	Performance->TransitionToPerformer(PuppetHandoffTests::Body, 1.0f, EPuppetEasing::Linear);
 	TestEqual(TEXT("A hand-off to the performer re-centres"), Performance->GetRecentreCount(PuppetHandoffTests::Body), 1);

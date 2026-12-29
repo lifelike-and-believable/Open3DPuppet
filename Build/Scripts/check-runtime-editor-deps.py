@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Check that the plugin's runtime modules use no editor-only or Slate code.
+"""Check that runtime, graph node and editor UI code stay in their own modules.
 
-The rule (ADR 0002): editor UI lives in modules
-of Type "Editor" (Open3DPuppetEditor, Open3DPuppetTests). A module whose
+The rule (ADR 0002, ADR 0014): editor UI lives in modules of Type "Editor"
+(Open3DPuppetEditor, Open3DPuppetTests), and Blueprint and animation graph
+nodes in modules of Type "UncookedOnly" (Open3DPuppetUncookedOnly). A module whose
 .uplugin Type is a runtime type (Runtime, RuntimeNoCommandlet, ClientOnly, ...)
 must not
 
@@ -10,6 +11,13 @@ must not
      (a Target.bBuildEditor block included), or
   2. #include an editor-only or Slate header in its sources (.h, .cpp, .inl),
      WITH_EDITOR-guarded or not.
+
+A module of Type "UncookedOnly" must not name an editor UI module in its
+Build.cs: it also loads when the uncooked editor runs as a game (-game), which
+has no editor UI. A module of Type "Editor" must not declare a graph node
+(UAnimGraphNode_*, UK2Node_*): it does not load there, so a Blueprint that uses
+the node would not either, and the engine warns about such a node when the
+Blueprint compiles.
 
 Build.cs files are checked by their string literals, after comments are
 removed, so a comment that names a module is fine. InputCore is not on the
@@ -25,9 +33,9 @@ Plugins checked by default: ProjectSandbox/Plugins/Open3DPuppet. Pass
 
 Python 3.8 or later, standard library only. Exit codes: 0 no violation; 1 at
 least one violation; 2 bad input (no .uplugin, unreadable file). --self-test
-runs the check against small generated plugins, one clean and one with a bad
-Build.cs line and a bad include, and exits 0 only if it passes the clean one
-and fails the bad one.
+runs the check against small generated plugins, one clean and one that breaks
+each rule once, and exits 0 only if it passes the clean one and fails the bad
+one.
 """
 
 import argparse
@@ -58,7 +66,7 @@ RUNTIME_TYPES = {
 # plugin's runtime modules have no UI (ADR 0002); AppFramework is Slate application widgets.
 FORBIDDEN_MODULES = {
     # AnimGraph holds the editor side of AnimGraph nodes (UAnimGraphNode_*); Persona is the
-    # animation editor. The puppet's graph node lives in Open3DPuppetEditor.
+    # animation editor. The puppet's graph node lives in Open3DPuppetUncookedOnly.
     "AnimGraph",
     "AppFramework",
     "AssetDefinition",
@@ -137,9 +145,26 @@ FORBIDDEN_HEADER_PREFIXES = (
     "Widgets/",
 )
 
+# Engine modules for editor windows, menus and asset types, which an UncookedOnly module must not
+# depend on (ADR 0014). SlateCore is not here: every AnimGraph node links it.
+EDITOR_UI_MODULES = {
+    "AssetDefinition",
+    "AssetTools",
+    "ContentBrowser",
+    "DetailCustomizations",
+    "LevelEditor",
+    "MainFrame",
+    "PropertyEditor",
+    "Slate",
+    "ToolMenus",
+    "ToolWidgets",
+    "WorkspaceMenuStructure",
+}
+
 SOURCE_EXTENSIONS = (".h", ".cpp", ".inl")
 ALLOW_MARKER = re.compile(r"o3d-allow-editor-dependency:\s*(\S.*)?$")
 INCLUDE_RE = re.compile(r'^\s*#\s*include\s*[<"]([^">]+)[">]')
+GRAPH_NODE_RE = re.compile(r"^\s*class\s+(?:\w+_API\s+)?(U(?:AnimGraphNode|K2Node)_\w+)[^;]*$")
 STRING_RE = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 
 
@@ -155,8 +180,8 @@ def read_text(path):
         raise InputError("cannot read {}: {}".format(path, e))
 
 
-def runtime_modules(plugin_dir):
-    """Names of the .uplugin modules whose Type is a runtime type."""
+def module_types(plugin_dir):
+    """The .uplugin modules, as (name, Type) pairs in the descriptor's order."""
     uplugins = [n for n in os.listdir(plugin_dir) if n.endswith(".uplugin")]
     if len(uplugins) != 1:
         raise InputError("expected one .uplugin in {}, found {}".format(plugin_dir, len(uplugins)))
@@ -164,11 +189,7 @@ def runtime_modules(plugin_dir):
         descriptor = json.loads(read_text(os.path.join(plugin_dir, uplugins[0])))
     except ValueError as e:
         raise InputError("cannot parse {}: {}".format(uplugins[0], e))
-    modules = []
-    for entry in descriptor.get("Modules", []):
-        if entry.get("Type") in RUNTIME_TYPES:
-            modules.append(entry["Name"])
-    return modules
+    return [(entry["Name"], entry.get("Type")) for entry in descriptor.get("Modules", [])]
 
 
 def strip_cs_comments(line, in_block):
@@ -221,13 +242,13 @@ def allowed(line, violations, path, number):
     return True
 
 
-def check_build_cs(path, rel, violations):
+def check_build_cs(path, rel, forbidden, message, violations):
     in_block = False
     for number, raw in enumerate(read_text(path).splitlines(), 1):
         code, in_block = strip_cs_comments(raw, in_block)
         for literal in STRING_RE.findall(code):
-            if literal in FORBIDDEN_MODULES and not allowed(raw, violations, rel, number):
-                violations.append("{}:{}: runtime module depends on editor-only module \"{}\"".format(rel, number, literal))
+            if literal in forbidden and not allowed(raw, violations, rel, number):
+                violations.append("{}:{}: {} \"{}\"".format(rel, number, message, literal))
 
 
 def forbidden_header(header):
@@ -237,7 +258,8 @@ def forbidden_header(header):
     return name.startswith(FORBIDDEN_HEADER_PREFIXES)
 
 
-def check_sources(module_dir, plugin_dir, violations):
+def source_lines(module_dir, plugin_dir):
+    """Every line of the module's own sources, as (path from the plugin root, line number, line)."""
     for root, dirs, files in os.walk(module_dir):
         dirs[:] = sorted(d for d in dirs if d != "ThirdParty")
         for name in sorted(files):
@@ -246,23 +268,45 @@ def check_sources(module_dir, plugin_dir, violations):
             path = os.path.join(root, name)
             rel = os.path.relpath(path, plugin_dir).replace(os.sep, "/")
             for number, line in enumerate(read_text(path).splitlines(), 1):
-                match = INCLUDE_RE.match(line)
-                if match and forbidden_header(match.group(1)) and not allowed(line, violations, rel, number):
-                    violations.append("{}:{}: runtime module includes editor-only header \"{}\"".format(rel, number, match.group(1)))
+                yield rel, number, line
+
+
+def check_includes(module_dir, plugin_dir, violations):
+    for rel, number, line in source_lines(module_dir, plugin_dir):
+        match = INCLUDE_RE.match(line)
+        if match and forbidden_header(match.group(1)) and not allowed(line, violations, rel, number):
+            violations.append("{}:{}: runtime module includes editor-only header \"{}\"".format(rel, number, match.group(1)))
+
+
+def check_no_graph_nodes(module_dir, plugin_dir, violations):
+    for rel, number, line in source_lines(module_dir, plugin_dir):
+        match = GRAPH_NODE_RE.match(line)
+        if match:
+            violations.append("{}:{}: Editor module declares graph node {}; it belongs in an UncookedOnly module".format(rel, number, match.group(1)))
 
 
 def check(plugin_dir):
     """Returns (violations, checked module names)."""
     violations = []
-    modules = runtime_modules(plugin_dir)
-    for module in modules:
+    checked = []
+    for module, module_type in module_types(plugin_dir):
         module_dir = os.path.join(plugin_dir, "Source", module)
-        build_cs = os.path.join(module_dir, module + ".Build.cs")
-        if not os.path.isfile(build_cs):
-            raise InputError("runtime module {} has no {}".format(module, os.path.relpath(build_cs, plugin_dir)))
-        check_build_cs(build_cs, os.path.relpath(build_cs, plugin_dir).replace(os.sep, "/"), violations)
-        check_sources(module_dir, plugin_dir, violations)
-    return violations, modules
+        if module_type == "Editor":
+            check_no_graph_nodes(module_dir, plugin_dir, violations)
+        elif module_type in RUNTIME_TYPES or module_type == "UncookedOnly":
+            build_cs = os.path.join(module_dir, module + ".Build.cs")
+            rel = os.path.relpath(build_cs, plugin_dir).replace(os.sep, "/")
+            if not os.path.isfile(build_cs):
+                raise InputError("module {} has no {}".format(module, rel))
+            if module_type == "UncookedOnly":
+                check_build_cs(build_cs, rel, EDITOR_UI_MODULES, "UncookedOnly module depends on editor UI module", violations)
+            else:
+                check_build_cs(build_cs, rel, FORBIDDEN_MODULES, "runtime module depends on editor-only module", violations)
+                check_includes(module_dir, plugin_dir, violations)
+        else:
+            continue
+        checked.append("{} ({})".format(module, module_type))
+    return violations, checked
 
 
 def write(path, text):
@@ -272,9 +316,10 @@ def write(path, text):
 
 
 def make_fixture(root, bad):
-    """A two-module plugin: one runtime module and one editor module that may use Slate."""
+    """A runtime module, an editor module that may use Slate, and an UncookedOnly module for a graph node."""
     write(os.path.join(root, "Fixture.uplugin"), json.dumps({"Modules": [
         {"Name": "FixtureRuntime", "Type": "Runtime"},
+        {"Name": "FixtureUncookedOnly", "Type": "UncookedOnly"},
         {"Name": "FixtureEditor", "Type": "Editor"},
     ]}))
     deps = '"Core", "Engine"' + (', "UnrealEd"' if bad else "")
@@ -286,6 +331,12 @@ def make_fixture(root, bad):
     write(os.path.join(root, "Source", "FixtureEditor", "FixtureEditor.Build.cs"),
           'PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "UnrealEd" });\n')
     write(os.path.join(root, "Source", "FixtureEditor", "Private", "Panel.cpp"), '#include "Widgets/SCompoundWidget.h"\n')
+    deps = '"AnimGraph", "BlueprintGraph", "UnrealEd"' + (', "PropertyEditor"' if bad else "")
+    write(os.path.join(root, "Source", "FixtureUncookedOnly", "FixtureUncookedOnly.Build.cs"),
+          'PrivateDependencyModuleNames.AddRange(new string[] { ' + deps + ' });\n')
+    node = "UCLASS()\nclass UAnimGraphNode_Fixture : public UAnimGraphNode_Base\n{\n};\n"
+    node_module = "FixtureEditor" if bad else "FixtureUncookedOnly"
+    write(os.path.join(root, "Source", node_module, "Private", "AnimGraphNode_Fixture.h"), node)
 
 
 def self_test():
@@ -299,7 +350,7 @@ def self_test():
         bad_violations, _ = check(bad)
     finally:
         shutil.rmtree(root, ignore_errors=True)
-    ok = not clean_violations and len(bad_violations) == 2
+    ok = not clean_violations and len(bad_violations) == 4
     print("self-test: clean fixture -> {} violation(s); bad fixture -> {} violation(s)".format(len(clean_violations), len(bad_violations)))
     for v in clean_violations + bad_violations:
         print("  " + v)
@@ -320,7 +371,7 @@ def main(argv=None):
             return self_test()
         for plugin_dir in args.plugin_dirs or DEFAULT_PLUGIN_DIRS:
             found, modules = check(os.path.abspath(plugin_dir))
-            print("Checked runtime modules of {}: {}".format(os.path.basename(os.path.abspath(plugin_dir)), ", ".join(modules)))
+            print("Checked modules of {}: {}".format(os.path.basename(os.path.abspath(plugin_dir)), ", ".join(modules)))
             violations.extend(found)
     except InputError as e:
         print("error: {}".format(e), file=sys.stderr)
@@ -329,9 +380,9 @@ def main(argv=None):
     if violations:
         for v in violations:
             print("::error::" + v)
-        print("{} violation(s). Editor UI belongs in an Editor-type module such as Open3DPuppetEditor (ADR 0002).".format(len(violations)))
+        print("{} violation(s). Editor UI belongs in an Editor module (Open3DPuppetEditor), graph nodes in an UncookedOnly module (Open3DPuppetUncookedOnly) (ADR 0002, ADR 0014).".format(len(violations)))
         return 1
-    print("OK: no runtime module uses an editor-only module or header.")
+    print("OK: runtime, graph node and editor UI code are in their own modules.")
     return 0
 
 

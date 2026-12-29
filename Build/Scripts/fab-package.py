@@ -14,9 +14,12 @@ it. Then:
    staged .uplugin. The .uplugin edit is textual, so the rest of the file
    keeps its formatting.
 2. Files matching Build/Fab/exclude-files.txt are dropped.
-3. The zip is written with a single top-level folder named after the plugin
+3. The staged .uplugin gets "EngineVersion": "<X.Y>.0" from --engine-version
+   (ADR 0015): the source descriptor carries none (rule OP-005), and each Fab
+   zip is for one engine. This edit is textual too.
+4. The zip is written with a single top-level folder named after the plugin
    and fixed timestamps, so the same input gives the same bytes.
-4. The zip is opened again and checked (see check_package). The tracked
+5. The zip is opened again and checked (see check_package). The tracked
    tree is also checked before any exclusion (see check_tree), so a
    committed .pdb, a Python script, or a developer note under Source/
    fails even where a rule would leave it out of the zip.
@@ -73,9 +76,10 @@ REQUIRED_FILES = [
     "LICENSE",
 ]
 # Top-level folders BuildPlugin packages without a FilterPlugin.ini entry. Anything
-# else at the top level must match a Config/FilterPlugin.ini rule, or BuildPlugin
-# leaves it out of the package it compiles (FAB-003).
-STANDARD_TOP_DIRS = {"Binaries", "Config", "Content", "Resources", "Shaders", "Source"}
+# else must match a Config/FilterPlugin.ini rule, or BuildPlugin leaves it out of the
+# package it compiles (FAB-003). Config is not one of them: BuildPlugin has no default
+# rule for it (UE 5.8.4, BuildPluginCommand.Automation.cs, FilterPluginFiles).
+STANDARD_TOP_DIRS = {"Binaries", "Content", "Resources", "Shaders", "Source"}
 FILTER_PLUGIN_INI = "Config/FilterPlugin.ini"
 # Fab's limit on a path inside the plugin folder (FAB-003).
 MAX_PATH_LENGTH = 170
@@ -147,6 +151,32 @@ def git_tracked_files(plugin_dir):
     if not files:
         raise InputError(f"git tracks no files under {plugin_dir}")
     return sorted(files)
+
+
+def parse_engine_version(value):
+    """'5.8' or '5.8.4' -> '5.8.0', the form Fab expects in a descriptor."""
+    m = re.match(r"^(\d+)\.(\d+)(?:\.\d+)?$", value)
+    if not m:
+        raise InputError(f"--engine-version must look like 5.8 or 5.8.0, not '{value}'")
+    return f"{m.group(1)}.{m.group(2)}.0"
+
+
+def stamp_engine_version(text, version):
+    """Set "EngineVersion" in a .uplugin text, keeping all other text as is."""
+    data = json.loads(text)
+    if "EngineVersion" in data:
+        result, n = re.subn(r'("EngineVersion"\s*:\s*)"[^"]*"',
+                            lambda m: m.group(1) + json.dumps(version), text, count=1)
+    else:
+        # Insert after "FileVersion", reusing the whitespace that follows it (newline and indent).
+        result, n = re.subn(r'("FileVersion"\s*:\s*\d+\s*,)(\s*)',
+                            lambda m: m.group(1) + m.group(2) + '"EngineVersion": ' + json.dumps(version) + "," + m.group(2),
+                            text, count=1)
+    expected = dict(data)
+    expected["EngineVersion"] = version
+    if n != 1 or json.loads(result) != expected:
+        raise InputError(".uplugin: could not set EngineVersion (expected a top-level \"FileVersion\": N, entry)")
+    return result
 
 
 def _skip_ws(text, i):
@@ -244,7 +274,7 @@ def remove_modules_from_uplugin(text, names):
     return result
 
 
-def stage(plugin_dir, stage_root, excluded_modules, exclude_globs):
+def stage(plugin_dir, stage_root, excluded_modules, exclude_globs, engine_version):
     plugin_name = None
     for f in os.listdir(plugin_dir):
         if f.endswith(".uplugin"):
@@ -284,7 +314,7 @@ def stage(plugin_dir, stage_root, excluded_modules, exclude_globs):
     with open(os.path.join(plugin_dir, uplugin_rel), encoding="utf-8-sig", newline="") as f:
         text = f.read()
     try:
-        edited = remove_modules_from_uplugin(text, set(excluded_modules))
+        edited = stamp_engine_version(remove_modules_from_uplugin(text, set(excluded_modules)), engine_version)
     except json.JSONDecodeError as e:
         raise InputError(f"{uplugin_rel} is not valid JSON: {e}")
     with open(os.path.join(dest, uplugin_rel), "w", encoding="utf-8", newline="") as f:
@@ -379,10 +409,10 @@ def filter_plugin_rules(text):
 
 
 def check_top_level(rels, uplugin_rel, filter_text):
-    """Top-level entries outside the standard folders must be listed in FilterPlugin.ini (FAB-003)."""
+    """Files outside the standard folders must be listed in FilterPlugin.ini (FAB-003), which itself need not be."""
     rules = filter_plugin_rules(filter_text) if filter_text is not None else []
     unlisted = sorted(r for r in rels
-                      if r != uplugin_rel and r.split("/")[0] not in STANDARD_TOP_DIRS
+                      if r not in (uplugin_rel, FILTER_PLUGIN_INI) and r.split("/")[0] not in STANDARD_TOP_DIRS
                       and not any(p.match(r) for p in rules))
     if unlisted:
         return [f"files outside {', '.join(sorted(STANDARD_TOP_DIRS))} that {FILTER_PLUGIN_INI} does not list, "
@@ -415,7 +445,14 @@ def check_platforms(desc, uplugin_rel):
     return errors
 
 
-def check_package(zip_path, plugin_name, excluded_modules):
+def check_engine_version(desc, uplugin_rel, engine_version):
+    """The descriptor names the engine the zip is for (ADR 0015)."""
+    if desc.get("EngineVersion") != engine_version:
+        return [f"{uplugin_rel} has EngineVersion {desc.get('EngineVersion')!r}, not {engine_version!r} (ADR 0015)"]
+    return []
+
+
+def check_package(zip_path, plugin_name, excluded_modules, engine_version):
     """Return a list of problems found in the zip. Empty means it passes."""
     errors = []
     with zipfile.ZipFile(zip_path) as z:
@@ -436,6 +473,7 @@ def check_package(zip_path, plugin_name, excluded_modules):
                 desc = json.loads(z.read(root + uplugin_rel).decode("utf-8-sig"))
                 modules = [m.get("Name") for m in desc.get("Modules", [])]
                 errors.extend(check_platforms(desc, uplugin_rel))
+                errors.extend(check_engine_version(desc, uplugin_rel, engine_version))
             except (ValueError, UnicodeDecodeError) as e:
                 errors.append(f"{uplugin_rel} is not valid JSON: {e}")
         if uplugin_rel in relset and not modules:
@@ -517,12 +555,37 @@ def self_test():
     expect("platforms", check_platforms(desc, "X.uplugin"), 2)
     expect("top level, LICENSE listed", check_top_level(clean + ["Docs/Guide.pdf"], "Open3DPuppet.uplugin", "[FilterPlugin]\n/LICENSE\n"), 1)
 
+    config = ["Config/FilterPlugin.ini", "Config/DefaultOpen3DPuppet.ini"]
+    expect("a config file not listed", check_top_level(config, "Open3DPuppet.uplugin", "[FilterPlugin]\n/LICENSE\n"), 1)
+    expect("a config file listed", check_top_level(config, "Open3DPuppet.uplugin", "[FilterPlugin]\n/Config/DefaultOpen3DPuppet.ini\n"), 0)
+
     text = '{\n\t"Modules": [\n\t\t{ "Name": "A" },\n\t\t{ "Name": "Tests" }\n\t],\n\t"X": 1\n}\n'
     edited = remove_modules_from_uplugin(text, {"Tests"})
     kept_format = json.loads(edited) == {"Modules": [{"Name": "A"}], "X": 1} and '\t\t{ "Name": "A" }' in edited
     print(f"  module removal keeps the formatting: {kept_format}")
     if not kept_format:
         failures.append(f"module removal: unexpected result {edited!r}")
+
+    # The per-engine stamp (ADR 0015).
+    for value, want in (("5.8", "5.8.0"), ("5.9.1", "5.9.0"), ("5", None), ("5.9-preview", None), ("", None)):
+        try:
+            got = parse_engine_version(value)
+        except InputError:
+            got = None
+        print(f"  engine version {value!r}: {got}")
+        if got != want:
+            failures.append(f"engine version {value!r}: expected {want}, got {got}")
+
+    text = '{\n\t"FileVersion": 3,\n\t"Version": 1,\n\t"Modules": []\n}\n'
+    stamped = '{\n\t"FileVersion": 3,\n\t"EngineVersion": "5.9.0",\n\t"Version": 1,\n\t"Modules": []\n}\n'
+    for label, source in (("added", text), ("replaced", stamped.replace("5.9.0", "5.8.0"))):
+        kept_format = stamp_engine_version(source, "5.9.0") == stamped
+        print(f"  engine version {label}, keeping the formatting: {kept_format}")
+        if not kept_format:
+            failures.append(f"engine version {label}: unexpected result {stamp_engine_version(source, '5.9.0')!r}")
+    expect("stamped for this engine", check_engine_version(json.loads(stamped), "X.uplugin", "5.9.0"), 0)
+    expect("stamped for another engine", check_engine_version(json.loads(stamped), "X.uplugin", "5.8.0"), 1)
+    expect("not stamped", check_engine_version(json.loads(text), "X.uplugin", "5.9.0"), 1)
 
     for f in failures:
         print(f"FAILED: {f}")
@@ -536,27 +599,30 @@ def main(argv=None):
     ap.add_argument("--exclude-modules", default=DEFAULT_EXCLUDE_MODULES)
     ap.add_argument("--exclude-files", default=DEFAULT_EXCLUDE_FILES)
     ap.add_argument("--out-dir")
-    ap.add_argument("--zip-name", default=None, help="default: <Plugin>-Fab-Source.zip")
+    ap.add_argument("--engine-version",
+                    help="engine the zip is for, as X.Y or X.Y.Z (ADR 0015); stamped into the staged .uplugin as X.Y.0")
+    ap.add_argument("--zip-name", default=None, help="default: <Plugin>-Fab-Source-UE<X.Y>.zip")
     ap.add_argument("--self-test", action="store_true", help="check the checks against made-up inputs")
     args = ap.parse_args(argv)
 
     if args.self_test:
         return self_test()
-    if not args.out_dir:
-        ap.error("--out-dir is required")
+    if not args.out_dir or not args.engine_version:
+        ap.error("--out-dir and --engine-version are required")
 
     try:
+        engine_version = parse_engine_version(args.engine_version)
         excluded_modules = read_list(args.exclude_modules)
         exclude_globs = read_list(args.exclude_files)
         os.makedirs(args.out_dir, exist_ok=True)
         stage_root = os.path.join(args.out_dir, "stage")
         plugin_name, stage_dir, files, report = stage(
-            os.path.abspath(args.plugin_dir), stage_root, excluded_modules, exclude_globs)
+            os.path.abspath(args.plugin_dir), stage_root, excluded_modules, exclude_globs, engine_version)
     except InputError as e:
         print(f"::error::fab-package: {e}")
         return 2
 
-    zip_name = args.zip_name or f"{plugin_name}-Fab-Source.zip"
+    zip_name = args.zip_name or f"{plugin_name}-Fab-Source-UE{engine_version.rsplit('.', 1)[0]}.zip"
     zip_path = os.path.join(args.out_dir, zip_name)
     write_zip(stage_dir, plugin_name, files, zip_path)
 
@@ -568,6 +634,7 @@ def main(argv=None):
             mf.write(f"{digest}  {os.path.getsize(full):>10}  {rel}\n")
 
     print(f"Plugin:           {plugin_name}")
+    print(f"Engine version:   {engine_version}")
     print(f"Files packaged:   {len(files)}")
     print(f"Modules removed:  {', '.join(report['removed_modules']) or '(none)'}")
     for m in report["absent_modules"]:
@@ -577,7 +644,7 @@ def main(argv=None):
         print(f"  - {rel}")
     print(f"Zip:              {zip_path} ({os.path.getsize(zip_path)} bytes)")
 
-    errors = report["tree_errors"] + check_package(zip_path, plugin_name, excluded_modules)
+    errors = report["tree_errors"] + check_package(zip_path, plugin_name, excluded_modules, engine_version)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as s:

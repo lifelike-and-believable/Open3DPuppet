@@ -8,7 +8,7 @@ from it. ADRs need maintainer sign-off before coding work that depends on them i
 
 | ADR | Title | Status |
 |---|---|---|
-| [0001](0001-platform-and-engine-scope.md) | Platform and engine scope | Accepted |
+| [0001](0001-platform-and-engine-scope.md) | Platform and engine scope | Accepted (decisions 1 and 4 amended by 0015) |
 | [0002](0002-puppet-module-architecture.md) | Puppet module architecture | Accepted |
 | [0003](0003-performer-input-and-calibration.md) | Performer input and calibration | Accepted |
 | [0004](0004-multiple-performers.md) | Several performers on one puppet | Accepted |
@@ -19,6 +19,10 @@ from it. ADRs need maintainer sign-off before coding work that depends on them i
 | [0009](0009-derived-finger-curl-curves.md) | Derived finger-curl curves | Accepted |
 | [0010](0010-control-rig-adapter.md) | Control Rig adapter | Accepted |
 | [0011](0011-physics-module-in-the-plugin.md) | The physics module ships in the plugin | Accepted |
+| [0012](0012-hand-off-triggers.md) | Hand-off triggers: a keyed cue and an input action | Proposed |
+| [0013](0013-performer-drop-out.md) | Performer drop-out | Proposed |
+| [0014](0014-editor-module-split.md) | The graph node and the editor UI in separate modules | Proposed |
+| [0015](0015-ue-5-9-support.md) | Supported engine versions (UE 5.8 and 5.9) | Accepted |
 
 ## Answers to open questions
 

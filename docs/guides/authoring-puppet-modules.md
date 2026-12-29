@@ -58,6 +58,7 @@ The solver has two functions:
 | `Alignment`, `DeltaTime` (solve only) | The calibration's facing correction, and the frame time for modules with state. |
 | `Weight` (solve only) | How much of the module's result to blend over the pose it received: the module's `Weight` times its slot's control blend (ADR 0008), so a hand-off between an animation and the performer fades every module of the slot. Never 0: a module with no weight does not run. |
 | `bRecentre`, `HandoffOffset` (solve only) | The hand-off offset (ADR 0008): a turn about the vertical axis and a horizontal move that keep the puppet where an animation left it, then converge on the performer. The Root module on the root slot captures it when `bRecentre` is set and converges it; other modules only read it, through the helpers. |
+| `bPerformerReturned` (solve only) | Set on the frame a performer who dropped out is back (ADR 0013). The Root module captures the hand-off offset then, so the puppet stays where it was held. Other modules need nothing: the performer's pose they read is already blended from the held one. |
 | `ComponentToWorld`, `PreviousComponentToWorld`, `bTeleport` (solve only) | The puppet component's world transform this frame and last (ADR 0007), so a dynamic module feels the puppet move and turn. `bTeleport` is set on the first frame and after a jump further than the asset's `TeleportDistance`; the two transforms are then equal and a dynamic module starts again from the pose. |
 
 Solve-context helpers do the alignment for you: `GetJointDelta(joint)` (the joint's rotation change
@@ -67,10 +68,12 @@ as `PuppetParentCurrent * PuppetParentRest^-1 * Delta * PuppetRest`), `GetJointP
 `GetJointTranslation(joint)` (position, and change in position since calibration), and
 `GetCurve(curve)` and `GetCurveDelta(curve)` (a curve's value, and its change from the performer's
 neutral value). Use them rather than reading `Performer` and `Calibration` directly, so that
-alignment, the hand-off offset and neutral values are applied the same way everywhere. The
-offset's turn is part of `GetJointDelta`; to scale a performer's rotation, scale it without the
-turn: `Turn * PuppetRetarget::ScaleRotation(Turn.Inverse() * Delta, Amount)`, with
-`Turn = Context.HandoffOffset.GetRotation()`.
+alignment, the hand-off offset and neutral values are applied the same way everywhere.
+`GetJointDelta` carries the turn of everything above the joint: the performer's body and the
+hand-off offset. To scale a performer's rotation, scale it relative to what the joint hangs from,
+or the body's turn is scaled too: `Base * PuppetRetarget::ScaleRotation(Base.Inverse() * Delta,
+Amount)`, with `Base = Context.GetJointDelta(parent)`, or `Context.HandoffOffset.GetRotation()`
+for a joint without a parent.
 
 ### Rules
 
@@ -95,8 +98,8 @@ turn: `Turn * PuppetRetarget::ScaleRotation(Turn.Inverse() * Delta, Amount)`, wi
    (`Performer` for performer joints, `Puppet` for puppet bones, `Retarget` for retargeting
    controls), a tooltip comment, and `ClampMin`/`ClampMax` where a range makes sense. The solver
    reads them every frame, so edits are live. A number set in place (a weight, a gain, a
-   stiffness) changes nothing else, so it can be tuned during a session; editing a name, vector,
-   enum, flag or list re-binds the puppet (`PuppetEditing::IsLiveEdit`), which resets its
+   stiffness) changes nothing else, so it can be tuned during a session; editing a name, vector
+   (one component too), enum, flag or list re-binds the puppet (`PuppetEditing::IsLiveEdit`), which resets its
    hand-off offset and dynamics. A number the solver reads only in `Bind` would therefore not
    update: read numbers in `Solve`. Give every
    bone or joint name a picker: `meta = (GetOptions = "GetPuppetBoneOptions")` for a puppet bone
@@ -188,8 +191,9 @@ namespace PuppetModuleSingleBone
 
 		virtual void Solve(FPuppetSolveContext& Context) override
 		{
-			const FQuat Turn = Context.HandoffOffset.GetRotation();
-			const FQuat Delta = Turn * PuppetRetarget::ScaleRotation(Turn.Inverse() * Context.GetJointDelta(Joint), Settings.Amplification);
+			const int32 Parent = Context.Performer.GetParents()[Joint];
+			const FQuat Base = Parent == INDEX_NONE ? Context.HandoffOffset.GetRotation() : Context.GetJointDelta(Parent);
+			const FQuat Delta = Base * PuppetRetarget::ScaleRotation(Base.Inverse() * Context.GetJointDelta(Joint), Settings.Amplification);
 			const FQuat Target = Settings.Offset.Quaternion() * Delta * Context.Puppet.GetReferenceComponent(Bone).GetRotation();
 			const FQuat Original = Context.Puppet.GetComponent(Bone).GetRotation();
 			Context.Puppet.SetComponentRotation(Bone, FQuat::Slerp(Original, Target.GetNormalized(), Context.Weight));

@@ -1,22 +1,23 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "0.1",
+	"VersionName": "1.0.0",
 	"FriendlyName": "Open3DPuppet",
-	"Description": "Modular, mocap-driven virtual puppetry. Attach puppet modules (biped core, limbs, tails, wings and more) to a skeletal mesh and drive it from live or recorded Live Link motion, with retargeting controls in every module and support for several performers on one puppet. Unreal Engine 5.8 and later, Win64 only.",
+	"Description": "Modular, mocap-driven virtual puppetry. Attach puppet modules (biped core, limbs, tails, wings and more) to a skeletal mesh and drive it from live or recorded Live Link motion, with retargeting controls in every module and support for several performers on one puppet. Unreal Engine 5.8 and 5.9, Win64 only.",
 	"Category": "Animation",
 	"CreatedBy": "Lifelike & Believable",
-	"CreatedByURL": "",
-	"DocsURL": "https://github.com/lifelike-and-believable/Open3DPuppet/blob/develop/docs/design/overview.md",
+	"CreatedByURL": "https://www.lifelikeandbelievable.com/",
+	"DocsURL": "https://github.com/lifelike-and-believable/Open3DPuppet/blob/develop/docs/user/README.md",
 	"MarketplaceURL": "",
 	"SupportURL": "https://github.com/lifelike-and-believable/Open3DPuppet/issues",
 	"CanContainContent": false,
-	"IsBetaVersion": false,
-	"IsExperimentalVersion": true,
+	"IsBetaVersion": true,
+	"IsExperimentalVersion": false,
 	"Installed": false,
 	"Plugins": [
 		{ "Name": "LiveLink", "Enabled": true },
 		{ "Name": "ControlRig", "Enabled": true },
+		{ "Name": "EnhancedInput", "Enabled": true },
 		{ "Name": "PhysicsControl", "Enabled": true }
 	],
 	"SupportedTargetPlatforms": [ "Win64" ],
@@ -43,8 +44,14 @@
 			"TargetDenyList": [ "Server", "Program" ]
 		},
 		{
-			"Name": "Open3DPuppetEditor",
+			"Name": "Open3DPuppetUncookedOnly",
 			"Type": "UncookedOnly",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [ "Win64" ]
+		},
+		{
+			"Name": "Open3DPuppetEditor",
+			"Type": "Editor",
 			"LoadingPhase": "Default",
 			"PlatformAllowList": [ "Win64" ]
 		},

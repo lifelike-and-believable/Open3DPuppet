@@ -21,10 +21,12 @@ public class Open3DPuppet : ModuleRules
 			"LiveLinkInterface"
 		});
 
-		// AnimationCore: two-bone IK for the limb module.
+		// AnimationCore: two-bone IK for the limb module. EnhancedInput: the operator's hand-off
+		// actions (ADR 0012).
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
-			"AnimationCore"
+			"AnimationCore",
+			"EnhancedInput"
 		});
 	}
 }

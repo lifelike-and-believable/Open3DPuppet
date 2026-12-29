@@ -50,7 +50,8 @@ worker thread:
 1. **Source.** For each performer slot, evaluate the bound Live Link subject
    (`ILiveLinkClient::EvaluateFrame_AnyThread` with `ULiveLinkAnimationRole`), giving bone names,
    parents and local transforms. A Transform-role subject (one tracked rigid body, such as a
-   puppeteer's rod) is read as a performer with one joint, `prop` (WP-7). A slot with no data this frame keeps its last pose; a slot that
+   puppeteer's rod) is read as a performer with one joint, `prop` (WP-7). A slot whose performer stops
+   sending holds its last pose, or blends to the animation (§6, ADR 0013); a slot that
    has never had data (or is not calibrated) leaves its modules' bones in the pose the node
    received. Each change of slot state is logged once.
 2. **Normalize.** Build an `FPuppetPerformerPose`: canonical joint lookup through the profile, and
@@ -142,6 +143,14 @@ the front and back of one creature. Examples:
   the tail with a Prop Chain module. The [multi-performer sample](../guides/multi-performer-sample.md)
   walks through this setup.
 
+**When a performer drops out** ([ADR 0013](../adr/0013-performer-drop-out.md)): Live Link says when a
+subject has stopped sending. By default its slot holds the last pose. A cast entry can instead hold
+for a time, then blend the slot to the animation in the node's input pose. When the performer
+returns, the slot blends from the held pose to theirs, and the puppet stays where it was held, then
+converges on the performer's place as after a hand-off (§12). Each slot does this on its own, so the
+other performers carry on. The node logs the loss and the return, and the Puppet Session panel shows
+the slot as **Performer lost**.
+
 ## 7. Live and recorded motion
 
 Live: any Live Link source, including Open3DBroadcast's receiver.
@@ -189,7 +198,7 @@ and handing control between a clip and a performer.
 
 ## 9. Out of scope for now
 
-- Platforms other than Win64 and engines before 5.8 (ADR 0001).
+- Platforms other than Win64 and engines before 5.8 (ADR 0001, ADR 0015).
 
 ## 10. First characters: Wolf and Eagle
 
@@ -289,9 +298,11 @@ skeletons, then pass to the performer.
 - **Control blend per slot.** From 0, the input pose (the clip), to 1, the performer. It scales
   the weights of the slot's modules, so the body can take over before the tail.
 - **Transitions.** `UPuppetPerformanceComponent` moves a slot's blend over a duration with an
-  easing curve, towards the performer or back to the animation. Triggers call it: a Sequencer cue,
-  an operator's button, or a performer gesture (a held pose, a mark on the stage, a curve over a
-  threshold). The show's choice is still open, so all three are planned.
+  easing curve, towards the performer or back to the animation. Triggers call it: a cue keyed in
+  Sequencer (`UPuppetHandoffCueComponent`) and an operator's input action
+  (`UPuppetHandoffInputComponent`), both in the [guide](../guides/hand-off-triggers.md) and
+  [ADR 0012](../adr/0012-hand-off-triggers.md); a performer gesture (a held pose, a mark on the
+  stage, a curve over a threshold) is planned for later.
 - **Anchoring, then converging.** At a hand-off to the performer, the creature starts from where
   the clip left it, facing the same way, so nothing snaps. The offset to the performer's own stage
   position then blends out over a convergence time, by default only while the performer moves, so

@@ -74,6 +74,25 @@ bool FPuppetChainAmplificationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuppetChainAmplificationBodyTest, "Open3DPuppet.Modules.Chain.AmplificationLeavesTheBodysTurn", OPEN3DPUPPET_TEST_FLAGS)
+bool FPuppetChainAmplificationBodyTest::RunTest(const FString& Parameters)
+{
+	// The performer turns 90 degrees on the stage and bends 30 at spine_01: the bend grows by half, the turn does not.
+	PuppetTests::FPuppet Puppet(PuppetTests::Biped());
+	PuppetChainTests::AddSpine(Puppet).Amplification = 1.5f;
+	PuppetTests::FPerformer Performer(PuppetTests::Biped());
+	Puppet.Build();
+	Puppet.Drive(0, Performer);
+	Puppet.Calibrate(0, Performer);
+	const FQuat Turn = PuppetTests::Rotation(FVector::ZAxisVector, 90.0);
+	Performer.SetLocalRotation(TEXT("pelvis"), Turn);
+	Performer.SetLocalRotation(TEXT("spine_01"), PuppetTests::Rotation(FVector::XAxisVector, 30.0));
+	Puppet.Drive(0, Performer);
+	Puppet.Solve();
+	PuppetTests::TestRotation(*this, TEXT("spine_03"), Puppet.Component(TEXT("spine_03")).GetRotation(), Turn * PuppetTests::Rotation(FVector::XAxisVector, 45.0));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPuppetChainWeightTest, "Open3DPuppet.Modules.Chain.WeightBlendsOverInput", OPEN3DPUPPET_TEST_FLAGS)
 bool FPuppetChainWeightTest::RunTest(const FString& Parameters)
 {

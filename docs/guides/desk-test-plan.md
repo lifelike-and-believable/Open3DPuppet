@@ -193,7 +193,7 @@ running.
    connects and calibrates. A puppet in a linked anim graph is listed too.
 4. With a Puppet Performance Component on the actor: drag **Control** and watch the slot blend;
    **To performer** and **To animation** run a transition of the set duration; **Re-centre**
-   keeps the puppet where it is. Without one, the row says the slot is always under the
+   moves the puppet to the animation's position and converges from there. Without one, the row says the slot is always under the
    performer.
 5. **Tune** shows the puppet asset below. Drag a module's Amplification or Stiffness while the
    performer moves after a hand-off. **Expect:** the change shows at once and the puppet does not
@@ -256,8 +256,8 @@ repeats exactly and needs no suit. Live checks come after, with the same setups 
    - **Vertical Scale** with `MM_Jump`: the jump's height scales.
    - **Height Offset** `20`: the pelvis rises 20 cm.
    - Turn off **Drive Translation**: the puppet walks in place.
-4. **Chain:** on the spine Chain, **Amplification** `0` (the spine stays in its reference pose)
-   and `2` (the spine sways twice as much).
+4. **Chain:** on the spine Chain, **Amplification** `0` (the spine stays straight on the pelvis and
+   turns with it) and `2` (the spine sways twice as much, and still faces the way the pelvis does).
 5. **Weight:** on one arm's Two-Bone Limb, Weight `0`: the arm stays in the node's input pose;
    `0.5`: halfway.
 6. **Stretch:** on an arm with Effector Mode `Absolute`, cast `MM_Attack_01` on Quinn. With
@@ -279,10 +279,31 @@ setup):
    hand off: the offset holds while the performer stands still. **Hold Offset** on: it never
    converges.
 4. `TransitionToAnimation(Body, 1)`: back to the idle in 1 second, no snap.
-5. **Re-centre** mid-walk (`Recentre(Body)` or the panel's button). **Expect:** the puppet stays
-   where it is and converges as after a hand-off.
+5. **Re-centre** mid-walk (`Recentre(Body)` or the panel's button). **Expect:** the puppet moves
+   to where the animation has it and converges as after a hand-off. At **Control** `0` it does not
+   move, since the animation has it already.
 6. **Control** slider in the Puppet Session panel at `0.5`: the pose is halfway between idle and
    walk.
+7. **Sequencer cue (WP-17):** set it up as the [guide](hand-off-triggers.md#from-sequencer) says,
+   with **Performer Control** keyed `0` at 0 s, `0` at 2 s and `1` at 4 s, and **When Finished** on
+   Keep State.
+   - Scrub in the editor. **Expect:** idle before 2 s, half and half at about 3 s, the walk from
+     4 s, and idle again at once when you scrub back.
+   - Play it in Play In Editor. **Expect:** idle from the first frame, the fade with no jump in
+     place, and the performer keeps the puppet after the sequence ends.
+   - Set the component's own **Performer Control** to `0`, switch **When Finished** to Restore State
+     and play again. **Expect:** the puppet goes back to the idle when the sequence ends.
+   - With the playhead before 2 s, press **To performer** in the Puppet Session panel.
+     **Expect:** the panel's hand-off holds until the curve moves at 2 s.
+8. **Input action (WP-17):** set up a **Toggle** on a key as the
+   [guide](hand-off-triggers.md#from-a-key-button-or-pedal) says, and press Play.
+   - Press the key once, then hold it for a few seconds. **Expect:** one hand-off each time, not a
+     flicker.
+   - Press it in the middle of a fade. **Expect:** the fade turns round with no jump in
+     the pose or the position, in both directions.
+   - Add a **Hold** trigger to the action. **Expect:** a tap does nothing; a hold hands off once.
+   - Stop and press Play again. **Expect:** the key still works, and the pawn's own controls do
+     too.
 
 ## 12. Fingers: Digits and finger curls (WP-12)
 
@@ -457,6 +478,21 @@ Puppet Session panel (part 8):
 - Face (Live Link Face): Eyes, and Curve to Bone and Curve Remap from ARKit curves (`jawOpen`,
   `eyeBlinkLeft`), with a curve-only slot (Basic role).
 - Gloves or the suit's fingers: Digits and the curl curves from live fingers.
+- **A performer drops out (WP-20).** With the performer driving, stop the stream, by switching the
+  suit off or by clearing the subject's tick box in the Live Link window.
+  1. Cast entry **Drop Out** `Hold Last Pose` (the default). **Expect:** the puppet holds its pose;
+     after half a second the Puppet Session panel reads **Performer lost** and the Output Log has one
+     `performer lost` warning.
+  2. The performer walks a few metres, turns round and takes another pose; start the stream again.
+     **Expect:** the pose blends over **Drop Out Blend Time**, the puppet stays where it was, facing
+     the same way, and drifts to the performer's place only as they move. The log has `performer
+     back`.
+  3. **Drop Out** `Blend To Animation`, with `MM_Idle` in the node's **Source** pin. **Expect:** the
+     pose holds for a second, then blends to the idle; on the performer's return the puppet carries
+     on from the idle's place.
+  4. Repeat 1 with the stream stopped for less than half a second. **Expect:** no report, and a small
+     snap at most. If it shows, lower Live Link's **Time Without Frame to be Considered as Invalid**
+     and note the value.
 
 ## 20. Recording results
 
